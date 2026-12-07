@@ -1,0 +1,20 @@
+# Données fournies par l'enseignant (non versionnées)
+datalake/
+*.csv.gz
+
+# Python
+__pycache__/
+*.pyc
+*.zip
+.venv/
+
+# Spark / Hive locaux
+spark-warehouse/
+metastore_db/
+derby.log
+
+# Systèmes
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
