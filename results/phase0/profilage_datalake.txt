@@ -1,0 +1,26 @@
+# Profilage syntaxique - 2026-12-07T22:20:40+01:00
+files 90 rows 900000 ncols {30: 900000}
+rows/day min,max 10000 10000 rt range 5 9641
+dup event_id 0 dup request_id 0
+ANOMALIES []
+environment 2 [('prod', 675101), ('preprod', 224899)]
+region 3 [('eu-west-1', 301267), ('eu-central-1', 299814), ('eu-west-3', 298919)]
+event_type 4 [('dependency_call', 225672), ('http_request', 225359), ('business_event', 224537), ('job_step', 224432)]
+severity 3 [('INFO', 719577), ('WARN', 108804), ('ERROR', 71619)]
+status_code 10 [('200', 584958), ('201', 71992), ('204', 62627), ('400', 36435), ('500', 36176), ('404', 27176), ('401', 27156), ('429', 18037), ('503', 17730), ('502', 17713)]
+user_type 4 [('customer', 226052), ('service_account', 225751), ('anonymous', 225015), ('employee', 223182)]
+channel 4 [('mobile', 226106), ('api', 225543), ('web', 224438), ('batch', 223913)]
+dependency 6 [('redis', 150598), ('kafka', 150508), ('partner_api', 150478), ('postgres', 150169), ('hdfs', 150138), ('none', 148109)]
+is_sla_breach 2 [('false', 632851), ('true', 267149)]
+error_code 5 [('', 809338), ('HTTP_500', 22936), ('TIMEOUT', 22682), ('DEPENDENCY_DOWN', 22529), ('VALIDATION_ERROR', 22515)]
+app_id 12 [('risk-engine', 75596), ('crm-sync', 75587), ('mobile-backend', 75472), ('fraud-detector', 75333), ('datalake-ingest', 75040), ('ticketing-api', 74972), ('notification-api', 74929), ('metrics-api', 74913), ('identity-portal', 74847), ('payment-api', 74785), ('auth-service', 74514), ('billing-worker', 74012)]
+team_id 6 [('team_risk', 150929), ('team_support', 150559), ('team_mobile', 150401), ('team_data', 149953), ('team_identity', 149361), ('team_payments', 148797)]
+service_name 12 [('score', 75596), ('sync', 75587), ('push', 75472), ('fraud-check', 75333), ('ingest', 75040), ('ticket', 74972), ('email', 74929), ('metrics', 74913), ('token', 74847), ('checkout', 74785), ('login', 74514), ('refund', 74012)]
+endpoint 12 [('/risk/score', 75596), ('/sync', 75587), ('/notifications/push', 75472), ('/fraud/check', 75333), ('/ingest', 75040), ('/tickets', 74972), ('/notifications/email', 74929), ('/metrics', 74913), ('/token', 74847), ('/checkout', 74785), ('/login', 74514), ('/refund', 74012)]
+retry_count 4 [('0', 225667), ('3', 225368), ('2', 224779), ('1', 224186)]
+
+# Profilage sémantique
+{'team_mismatch': 0, 'svc_mismatch': 0, 'dep_app_mismatch': 0, 'dep_build_mismatch': 0, 'event_before_deploy': 428554, 'sla_flag_true': 267149, 'sla_calc_true': 267149, 'sla_flag!=calc': 0, '5xx': 71619, '4xx': 108804, 'env_prod': 675101, 'region!=primary': 599894}
+error_code x status [(('-', 2), 719577), (('-', 4), 54114), (('-', 5), 35647), (('DEPENDENCY_DOWN', 4), 13526), (('DEPENDENCY_DOWN', 5), 9003), (('HTTP_500', 4), 13953), (('HTTP_500', 5), 8983), (('TIMEOUT', 4), 13669), (('TIMEOUT', 5), 9013), (('VALIDATION_ERROR', 4), 13542), (('VALIDATION_ERROR', 5), 8973)]
+severity x status [(('ERROR', 5), 71619), (('INFO', 2), 719577), (('WARN', 4), 108804)]
+hours 24 37131 37989

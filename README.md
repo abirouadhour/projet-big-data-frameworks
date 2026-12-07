@@ -39,8 +39,12 @@ Sujet : <https://github.com/elomedah/big-data/tree/main/tp/08-dora-industrialisa
 
 > Section complétée au fur et à mesure de l'avancement.
 
-1. Démarrer l'environnement du TP 01 (`docker compose up -d`) ;
-2. Copier le répertoire `datalake/` fourni (non versionné) et le charger dans `/user/hadoop/datalake` ;
+1. Démarrer l'environnement du TP 01 (`docker compose up -d` dans `tp/01-big-data-hadoop`) ;
+2. Copier le répertoire `datalake/` fourni (non versionné) dans le conteneur, puis le charger dans `/user/hadoop/datalake` (détails et équivalent PowerShell : [docs/01_chargement_hdfs.md](docs/01_chargement_hdfs.md)) :
+   ```bash
+   bash scripts/00_copy_to_container.sh <chemin/vers/datalake>
+   docker exec -it --user hadoop tp-hadoop bash /home/hadoop/projet08/scripts/01_load_hdfs.sh
+   ```
 3. Lancer le pipeline Spark ;
 4. Créer les tables Hive et réparer les partitions ;
 5. Charger et interroger les tables HBase.

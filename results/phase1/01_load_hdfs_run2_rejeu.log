@@ -1,0 +1,45 @@
+=== Phase 1 - chargement HDFS ===
+[21:38:08] Source locale : /home/hadoop/datalake
+[21:38:08] Cible HDFS    : /user/hadoop/datalake
+[21:38:11] Création des zones (sans effet si elles existent déjà)
+[21:38:15] Zone raw déjà présente dans HDFS : pas de rechargement, vérification seulement
+[21:38:17] Zone reference déjà présente dans HDFS : pas de rechargement, vérification seulement
+[21:38:17] Vérification local vs HDFS
+zone         fich_local    fich_hdfs    octets_local     octets_hdfs résultat
+raw                  90           90       306867228       306867228 OK
+reference             6            6            6167            6167 OK
+[21:38:29] Partitions de logs (dossiers day=) : local=90 hdfs=90
+[21:38:29] Empreintes MD5 (premier, milieu et dernier jour de logs + un référentiel)
+  OK  41b4df9365e368c968345bae4e4acc43  raw/application_logs/year=2025/month=12/day=01/application_logs.csv
+  OK  47bdfd005e430c67d93da981b04449a3  raw/application_logs/year=2026/month=01/day=15/application_logs.csv
+  OK  010cf9bd476595ceef0180090520e3ef  raw/application_logs/year=2026/month=02/day=28/application_logs.csv
+  OK  00f805d752f7e8c01b523d2a606c6636  reference/deployments/deployments.csv
+[21:38:38] Protection en écriture de raw/ et reference/ (chmod -R a-w)
+[21:38:42] dfs.permissions.enabled=false (si false, comme dans Docker, le chmod est déclaratif : le snapshot et le garde-fou Spark protègent raw/)
+[21:38:44] Snapshot chargement_initial déjà présent sur raw/
+
+[21:38:44] Bilan
+Found 4 items
+drwxr-xr-x   - hadoop hadoop          0 2026-12-07 21:36 /user/hadoop/datalake/audit
+drwxr-xr-x   - hadoop hadoop          0 2026-12-07 21:36 /user/hadoop/datalake/processed
+dr-xr-xr-x   - hadoop hadoop          0 2026-12-07 21:37 /user/hadoop/datalake/raw
+dr-xr-xr-x   - hadoop hadoop          0 2026-12-07 21:37 /user/hadoop/datalake/reference
+
+292.7 M  292.7 M  /user/hadoop/datalake/raw
+6.0 K    6.0 K    /user/hadoop/datalake/reference
+0        0        /user/hadoop/datalake/processed
+0        0        /user/hadoop/datalake/audit
+
+dr-xr-xr-x   - hadoop hadoop          0 2026-12-07 21:36 /user/hadoop/datalake/raw/application_logs/year=2026/month=02/day=26
+dr-xr-xr-x   - hadoop hadoop          0 2026-12-07 21:36 /user/hadoop/datalake/raw/application_logs/year=2026/month=02/day=27
+dr-xr-xr-x   - hadoop hadoop          0 2026-12-07 21:36 /user/hadoop/datalake/raw/application_logs/year=2026/month=02/day=28
+
+Status: HEALTHY
+ Total size:	306867228 B
+ Total files:	90
+ Total blocks (validated):	90 (avg. block size 3409635 B)
+ Minimally replicated blocks:	90 (100.0 %)
+ Corrupt blocks:		0
+
+dr-xr-xr-x 0 hadoop hadoop 0 2026-12-07 21:37 1 65536 /user/hadoop/datalake/raw
+=== Phase 1 terminée : chargement vérifié ===

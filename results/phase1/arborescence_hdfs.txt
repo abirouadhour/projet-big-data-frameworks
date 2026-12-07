@@ -1,0 +1,32 @@
+# Arborescence HDFS après chargement - 2026-12-07T21:39:11+00:00
+dr-xr-xr-x   - hadoop hadoop          0 2026-12-07 21:37 /user/hadoop/datalake/reference/applications
+-r--r--r--   1 hadoop hadoop        908 2026-12-07 21:37 /user/hadoop/datalake/reference/applications/applications.csv
+dr-xr-xr-x   - hadoop hadoop          0 2026-12-07 21:37 /user/hadoop/datalake/reference/deployments
+-r--r--r--   1 hadoop hadoop       3492 2026-12-07 21:37 /user/hadoop/datalake/reference/deployments/deployments.csv
+dr-xr-xr-x   - hadoop hadoop          0 2026-12-07 21:37 /user/hadoop/datalake/reference/services
+-r--r--r--   1 hadoop hadoop        611 2026-12-07 21:37 /user/hadoop/datalake/reference/services/services.csv
+dr-xr-xr-x   - hadoop hadoop          0 2026-12-07 21:37 /user/hadoop/datalake/reference/sla_contracts
+-r--r--r--   1 hadoop hadoop        405 2026-12-07 21:37 /user/hadoop/datalake/reference/sla_contracts/sla_contracts.csv
+dr-xr-xr-x   - hadoop hadoop          0 2026-12-07 21:37 /user/hadoop/datalake/reference/team_budgets
+-r--r--r--   1 hadoop hadoop        504 2026-12-07 21:37 /user/hadoop/datalake/reference/team_budgets/team_budgets.csv
+dr-xr-xr-x   - hadoop hadoop          0 2026-12-07 21:37 /user/hadoop/datalake/reference/teams
+-r--r--r--   1 hadoop hadoop        247 2026-12-07 21:37 /user/hadoop/datalake/reference/teams/teams.csv
+
+## Partitions de logs (extrait)
+90
+Found 2 items
+dr-xr-xr-x   - hadoop hadoop          0 2026-12-07 21:36 /user/hadoop/datalake/raw/application_logs/year=2025
+dr-xr-xr-x   - hadoop hadoop          0 2026-12-07 21:36 /user/hadoop/datalake/raw/application_logs/year=2026
+Found 31 items
+dr-xr-xr-x   - hadoop hadoop          0 2026-12-07 21:36 /user/hadoop/datalake/raw/application_logs/year=2025/month=12/day=01
+dr-xr-xr-x   - hadoop hadoop          0 2026-12-07 21:36 /user/hadoop/datalake/raw/application_logs/year=2025/month=12/day=02
+dr-xr-xr-x   - hadoop hadoop          0 2026-12-07 21:36 /user/hadoop/datalake/raw/application_logs/year=2025/month=12/day=03
+
+## Snapshots
+Found 1 items
+dr-xr-xr-x   - hadoop hadoop          0 2026-12-07 21:37 /user/hadoop/datalake/raw/.snapshot/chargement_initial
+
+           1            0                  0 /user/hadoop/datalake/audit
+           1            0                  0 /user/hadoop/datalake/processed
+          97           90            292.7 M /user/hadoop/datalake/raw
+           7            6              6.0 K /user/hadoop/datalake/reference

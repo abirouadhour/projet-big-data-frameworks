@@ -1,0 +1,36 @@
+# Environnement - 2026-12-07T22:21:03+01:00
+Hadoop 3.3.6
+   /___/ .__/\_,_/_/ /_/\_\   version 3.5.8
+hive-exec-4.0.1.jar
+hbase-server-2.5.15-hadoop3-tests.jar
+235 DataNode
+2565 HMaster
+2286 HQuorumPeer
+2957 HRegionServer
+1355 HistoryServer
+976 JobHistoryServer
+6517 Jps
+83 NameNode
+549 NodeManager
+437 ResourceManager
+1452 RunJar
+1771 RunJar
+Safe mode is OFF
+Filesystem                 Size     Used  Available  Use%
+hdfs://localhost:9000  1006.9 G  419.4 K    929.2 G    0%
+               total        used        free      shared  buff/cache   available
+Mem:              11           4           5           0           2           6
+16
+Found 4 items
+drwxr-xr-x   - hadoop hadoop              0 2026-12-07 21:09 /hbase
+drwxrwxrwt   - hadoop hadoop              0 2026-09-30 12:50 /spark-logs
+drwxrwxrwt   - hadoop supergroup          0 2026-09-30 12:50 /tmp
+drwxr-xr-x   - hadoop supergroup          0 2026-09-30 12:50 /user
+---
+2026-12-07 21:22:30,010 INFO client.DefaultNoHARMFailoverProxyProvider: Connecting to ResourceManager at localhost/127.0.0.1:8032
+Total Nodes:1
+         Node-Id	     Node-State	Node-Http-Address	Number-of-Running-Containers
+ localhost:36449	        RUNNING	   localhost:8042	                           0
+---
+HBase 2.5.15-hadoop3
+Hive 4.0.1
