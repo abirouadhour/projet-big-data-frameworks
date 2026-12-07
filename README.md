@@ -1,0 +1,48 @@
+# Projet 08 – Industrialisation du fil rouge DORA
+
+Chaîne Big Data complète sur le jeu de données `datalake/` du cours
+(Master 2 – Hadoop, Spark, Hive, HBase) :
+
+- **HDFS** : Data Lake organisé en zones `raw`, `reference`, `processed`, `audit` ;
+- **Spark** : lecture typée, contrôles qualité, enrichissement, indicateurs, détection d'incidents ;
+- **Hive** : tables externes partitionnées sur les données brutes, les référentiels et les résultats ;
+- **HBase** : accès rapides ciblés (incident, request_id, dernier statut, SLA récents) ;
+- **Audit** : rejets, résumé d'exécution, traçabilité.
+
+Sujet : <https://github.com/elomedah/big-data/tree/main/tp/08-dora-industrialisation>
+
+## Groupe
+
+| Membre | Rôle principal |
+|---|---|
+| _à compléter_ | |
+| _à compléter_ | |
+| _à compléter_ | |
+
+## Organisation du dépôt
+
+```text
+.
+├── README.md               # vue d'ensemble et exécution
+├── docs/                   # architecture, schémas, partitionnement, qualité, HBase, limites, analyse
+├── scripts/                # chargement HDFS, exécution complète, démo
+├── spark/
+│   ├── jobs/               # points d'entrée spark-submit
+│   └── src/dora_pipeline/  # code réutilisable (schemas, io, quality, transforms, metrics)
+├── hive/                   # DDL des tables externes, réparation des partitions, requêtes
+├── hbase/                  # création des tables, chargement, exemples get/scan
+├── results/                # sorties d'exécution, captures, exemples de requêtes
+└── presentation/           # support et script de la démonstration (10 min)
+```
+
+## Exécution (Docker)
+
+> Section complétée au fur et à mesure de l'avancement.
+
+1. Démarrer l'environnement du TP 01 (`docker compose up -d`) ;
+2. Copier le répertoire `datalake/` fourni (non versionné) et le charger dans `/user/hadoop/datalake` ;
+3. Lancer le pipeline Spark ;
+4. Créer les tables Hive et réparer les partitions ;
+5. Charger et interroger les tables HBase.
+
+Les données `datalake/` ne sont pas versionnées : elles sont fournies par l'enseignant.
