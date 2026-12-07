@@ -1,0 +1,31 @@
+# Fichiers par partition et tailles (après exécution 90 jours) - 2026-12-07T22:02:11+00:00
+processed/events_enriched : 90 partitions, 90 fichiers parquet, 78.0 M
+processed/app_daily_metrics : 90 partitions, 90 fichiers parquet, 786.4 K
+processed/team_daily_metrics : 90 partitions, 90 fichiers parquet, 574.2 K
+processed/incidents : 90 partitions, 90 fichiers parquet, 771.8 K
+audit/quality_daily : 90 partitions, 90 fichiers parquet, 280.6 K
+
+## Détail events_enriched (3 premières partitions)
+-rw-r--r--   1 hadoop hadoop     908955 2026-12-07 21:57 /user/hadoop/datalake/processed/events_enriched/event_date=2025-12-01/part-00007-8bd75494-9324-488e-b07a-a0f790a83993.c000.snappy.parquet
+-rw-r--r--   1 hadoop hadoop     907994 2026-12-07 21:57 /user/hadoop/datalake/processed/events_enriched/event_date=2025-12-02/part-00005-8bd75494-9324-488e-b07a-a0f790a83993.c000.snappy.parquet
+-rw-r--r--   1 hadoop hadoop     908018 2026-12-07 21:57 /user/hadoop/datalake/processed/events_enriched/event_date=2025-12-03/part-00007-8bd75494-9324-488e-b07a-a0f790a83993.c000.snappy.parquet
+
+## processed/dora_metrics
+Found 2 items
+-rw-r--r--   1 hadoop hadoop          0 2026-12-07 21:59 /user/hadoop/datalake/processed/dora_metrics/_SUCCESS
+-rw-r--r--   1 hadoop hadoop       4797 2026-12-07 21:59 /user/hadoop/datalake/processed/dora_metrics/part-00000-00061be7-89a7-4ef2-88af-d87c8e4ff51c-c000.snappy.parquet
+
+## audit/run_summary
+Found 3 items
+-rw-r--r--   1 hadoop hadoop       3116 2026-12-07 21:50 /user/hadoop/datalake/audit/run_summary/20261207T215004Z_20260114_20260116.json
+-rw-r--r--   1 hadoop hadoop       3264 2026-12-07 21:55 /user/hadoop/datalake/audit/run_summary/20261207T215450Z_20260114_20260116.json
+-rw-r--r--   1 hadoop hadoop       3313 2026-12-07 21:59 /user/hadoop/datalake/audit/run_summary/20261207T215541Z_20251201_20260228.json
+
+## Zone raw inchangée
+          97           90          306867228 /user/hadoop/datalake/raw
+snapshotDiff raw chargement_initial -> état courant :
+Difference between snapshot chargement_initial and current directory under directory /user/hadoop/datalake/raw:
+
+
+## Rejets réels
+aucun dossier audit/rejects : 0 rejet sur le vrai datalake

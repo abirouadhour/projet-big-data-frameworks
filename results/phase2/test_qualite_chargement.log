@@ -1,0 +1,20 @@
+21 lignes valides (dont 1 warning), 10 lignes piégées -> /home/hadoop/projet08/tests/datalake_test_qualite/raw/application_logs/year=2026/month=03/day=01
+  trap-01 -> corrupt_record
+  trap-02 -> missing_mandatory
+  trap-03 -> missing_mandatory
+  trap-04 -> invalid_event_ts
+  trap-05 -> event_date_mismatch
+  trap-06 -> invalid_status_code
+  trap-07 -> negative_measure
+  trap-08 -> unknown_app_id
+  trap-09 -> duplicate_event_id
+  trap-10 -> corrupt_record
+Réinitialisation du Data Lake de TEST /user/hadoop/datalake_test_qualite (le vrai Data Lake n'est pas concerné)
+-rw-r--r--   1 hadoop hadoop       2007 2026-12-07 22:09 /user/hadoop/datalake_test_qualite/LISEZMOI_JEU_DE_TEST.md
+-rw-r--r--   1 hadoop hadoop       9847 2026-12-07 22:09 /user/hadoop/datalake_test_qualite/raw/application_logs/year=2026/month=03/day=01/application_logs.csv
+-rw-r--r--   1 hadoop hadoop        908 2026-12-07 22:09 /user/hadoop/datalake_test_qualite/reference/applications/applications.csv
+-rw-r--r--   1 hadoop hadoop       3492 2026-12-07 22:09 /user/hadoop/datalake_test_qualite/reference/deployments/deployments.csv
+-rw-r--r--   1 hadoop hadoop        611 2026-12-07 22:09 /user/hadoop/datalake_test_qualite/reference/services/services.csv
+-rw-r--r--   1 hadoop hadoop        405 2026-12-07 22:09 /user/hadoop/datalake_test_qualite/reference/sla_contracts/sla_contracts.csv
+-rw-r--r--   1 hadoop hadoop        504 2026-12-07 22:09 /user/hadoop/datalake_test_qualite/reference/team_budgets/team_budgets.csv
+-rw-r--r--   1 hadoop hadoop        247 2026-12-07 22:09 /user/hadoop/datalake_test_qualite/reference/teams/teams.csv

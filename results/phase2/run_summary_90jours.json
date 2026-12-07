@@ -1,0 +1,157 @@
+{
+    "run_id": "20261207T215541Z_20251201_20260228",
+    "status": "SUCCESS",
+    "started_at_utc": "2026-12-07T21:55:41+00:00",
+    "spark": {
+        "application_id": "application_1796677728680_0003",
+        "application_name": "p08-dora-pipeline 2025-12-01..2026-02-28",
+        "spark_version": "3.5.8",
+        "master": "yarn",
+        "shuffle_partitions": "8",
+        "partition_overwrite_mode": "dynamic"
+    },
+    "parameters": {
+        "base_path": "/user/hadoop/datalake",
+        "process_date": null,
+        "start_date": "2025-12-01",
+        "end_date": "2026-02-28",
+        "output_format": "parquet",
+        "shuffle_partitions": 8,
+        "incident_window_minutes": 60,
+        "incident_min_events": 20,
+        "incident_error_rate": 0.2,
+        "incident_sla_rate": 0.5
+    },
+    "input": {
+        "dates_requested": 90,
+        "dates_found": 90,
+        "dates_missing": [],
+        "log_partitions_read": [
+            "/user/hadoop/datalake/raw/application_logs/year=2025/month=12/day=01",
+            "/user/hadoop/datalake/raw/application_logs/year=2026/month=02/day=28"
+        ],
+        "reference_rows": {
+            "applications": 12,
+            "teams": 6,
+            "team_budgets": 6,
+            "services": 12,
+            "sla_contracts": 12,
+            "deployments": 48
+        },
+        "rows_read": 900000
+    },
+    "quality": {
+        "rows_valid": 900000,
+        "rows_rejected": 0,
+        "rejected_by_reason": {
+            "corrupt_record": 0,
+            "missing_mandatory": 0,
+            "invalid_event_ts": 0,
+            "event_date_mismatch": 0,
+            "invalid_status_code": 0,
+            "negative_measure": 0,
+            "unknown_app_id": 0,
+            "duplicate_event_id": 0
+        },
+        "warnings": {
+            "warn_event_before_deploy": {
+                "count": 428554,
+                "pct": 47.62
+            },
+            "warn_error_code_mismatch": {
+                "count": 49600,
+                "pct": 5.51
+            },
+            "warn_unknown_deployment": {
+                "count": 0,
+                "pct": 0.0
+            },
+            "warn_sla_flag_mismatch": {
+                "count": 0,
+                "pct": 0.0
+            }
+        }
+    },
+    "outputs": {
+        "events_enriched": {
+            "path": "/user/hadoop/datalake/processed/events_enriched",
+            "rows": 900000,
+            "partitions_written": 90,
+            "files_total": 90,
+            "files_per_partition_min": 1,
+            "files_per_partition_max": 1,
+            "bytes_total": 81754547
+        },
+        "rejects": {
+            "path": "/user/hadoop/datalake/audit/rejects",
+            "rows": 0
+        },
+        "app_daily_metrics": {
+            "path": "/user/hadoop/datalake/processed/app_daily_metrics",
+            "rows": null,
+            "partitions_written": 90,
+            "files_total": 90,
+            "files_per_partition_min": 1,
+            "files_per_partition_max": 1,
+            "bytes_total": 805298
+        },
+        "team_daily_metrics": {
+            "path": "/user/hadoop/datalake/processed/team_daily_metrics",
+            "rows": null,
+            "partitions_written": 90,
+            "files_total": 90,
+            "files_per_partition_min": 1,
+            "files_per_partition_max": 1,
+            "bytes_total": 587963
+        },
+        "quality_daily": {
+            "path": "/user/hadoop/datalake/audit/quality_daily",
+            "rows": null,
+            "partitions_written": 90,
+            "files_total": 90,
+            "files_per_partition_min": 1,
+            "files_per_partition_max": 1,
+            "bytes_total": 287361
+        },
+        "incidents": {
+            "path": "/user/hadoop/datalake/processed/incidents",
+            "rows": 466,
+            "partitions_written": 90,
+            "files_total": 90,
+            "files_per_partition_min": 1,
+            "files_per_partition_max": 1,
+            "bytes_total": 790368
+        },
+        "dora_metrics": {
+            "path": "/user/hadoop/datalake/processed/dora_metrics",
+            "rows": null,
+            "partitions_written": 0,
+            "files_total": 1,
+            "bytes_total": 4797
+        }
+    },
+    "results": {
+        "server_error_rate": 0.0796,
+        "sla_breach_rate": 0.2968,
+        "incidents": 466,
+        "incidents_by_severity": {
+            "P1": 115,
+            "P2": 151,
+            "P3": 172,
+            "P4": 28
+        }
+    },
+    "step_seconds": {
+        "read": 7.77,
+        "quality": 29.76,
+        "enrich": 22.02,
+        "write_events": 41.85,
+        "write_rejects": 0.0,
+        "metrics": 65.78,
+        "incidents": 36.1,
+        "quality_daily": 33.7,
+        "collect_stats": 1.59
+    },
+    "finished_at_utc": "2026-12-07T21:59:40+00:00",
+    "duration_seconds": 239.07
+}

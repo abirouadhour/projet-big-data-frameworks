@@ -45,7 +45,15 @@ Sujet : <https://github.com/elomedah/big-data/tree/main/tp/08-dora-industrialisa
    bash scripts/00_copy_to_container.sh <chemin/vers/datalake>
    docker exec -it --user hadoop tp-hadoop bash /home/hadoop/projet08/scripts/01_load_hdfs.sh
    ```
-3. Lancer le pipeline Spark ;
+3. Lancer le pipeline Spark (90 jours, environ 4 minutes ; détails : [docs/02_spark.md](docs/02_spark.md)) :
+   ```bash
+   docker exec -it --user hadoop tp-hadoop bash /home/hadoop/projet08/scripts/02_run_spark.sh --start-date 2025-12-01 --end-date 2026-02-28
+   ```
+   Preuve des rejets sur le jeu de test séparé (`tests/datalake_test_qualite/`, données volontairement fausses) :
+   ```bash
+   docker exec -it --user hadoop tp-hadoop bash /home/hadoop/projet08/scripts/03_load_test_qualite.sh
+   docker exec -it --user hadoop -e BASE_PATH=/user/hadoop/datalake_test_qualite tp-hadoop bash /home/hadoop/projet08/scripts/02_run_spark.sh --process-date 2026-03-01
+   ```
 4. Créer les tables Hive et réparer les partitions ;
 5. Charger et interroger les tables HBase.
 

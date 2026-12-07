@@ -18,3 +18,6 @@ derby.log
 Thumbs.db
 .idea/
 .vscode/
+
+# Jeu de test qualité : CSV régénéré par scripts/03_load_test_qualite.sh
+tests/datalake_test_qualite/raw/
