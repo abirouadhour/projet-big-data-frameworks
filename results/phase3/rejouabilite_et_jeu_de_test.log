@@ -1,0 +1,27 @@
+# Rejouabilité : même script sur le jeu de test (DB=dora_p08_test, BASE_PATH=/user/hadoop/datalake_test_qualite), rejets lus dans Hive, puis contrôle que raw/ est intact
+=== Contrôle : partitions Hive = dossiers HDFS ? ===
+raw_application_logs   HDFS=1    Hive=1    OK
+events_enriched        HDFS=1    Hive=1    OK
+app_daily_metrics      HDFS=1    Hive=1    OK
+team_daily_metrics     HDFS=1    Hive=1    OK
+incidents              HDFS=0    Hive=0    OK
+audit_rejects          HDFS=1    Hive=1    OK
+audit_quality_daily    HDFS=1    Hive=1    OK
++----------------------+-----------------+-----------------+----------------------------------------------------+
+|    reject_reason     |    event_id     |     app_id      |                      raw_line                      |
++----------------------+-----------------+-----------------+----------------------------------------------------+
+| corrupt_record       | trap-10         | payment-api     | trap-10,2026-03-01T10:00:00,2026-03-01,10,payment- |
+| corrupt_record       | trap-01         | metrics-api     | trap-01,2026-03-01T01:47:29,2026-03-01,01,metrics- |
+| duplicate_event_id   | test-valid-001  | mobile-backend  | NULL                                               |
+| event_date_mismatch  | trap-05         | metrics-api     | NULL                                               |
+| invalid_event_ts     | trap-04         | metrics-api     | NULL                                               |
+| invalid_status_code  | trap-06         | metrics-api     | NULL                                               |
+| missing_mandatory    | (vide)          | metrics-api     | NULL                                               |
+| missing_mandatory    | trap-03         | NULL            | NULL                                               |
+| negative_measure     | trap-07         | metrics-api     | NULL                                               |
+| unknown_app_id       | trap-08         | ghost-app       | NULL                                               |
++----------------------+-----------------+-----------------+----------------------------------------------------+
+## raw intact
+          97           90          306867228 /user/hadoop/datalake/raw
+Difference between snapshot chargement_initial and current directory under directory /user/hadoop/datalake/raw:
+

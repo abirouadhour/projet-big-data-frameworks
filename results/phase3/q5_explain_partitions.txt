@@ -1,0 +1,138 @@
+# Résultats de hive/queries/q5_explain_partitions.sql (tableaux, puis nombre de lignes et temps donnés par beeline) ; les listes de 90 partitions sont abrégées (3 premières + total)
+|                      Explain                       |
+| {"input_tables":[{"tablename":"dora_p08@raw_application_logs","tabletype":"EXTERNAL_TABLE"}],"input_partitions":[{"partitionName":"dora_p08@raw_application_logs@year=2026/month=01/day=15"}]} | <-- 1 partition lue
+1 row selected (0.1 seconds)
+|                      Explain                       |
+| {"input_tables":[{"tablename":"dora_p08@raw_application_logs","tabletype":"EXTERNAL_TABLE"}],"input_partitions":[{"partitionName":"dora_p08@raw_application_logs@year=2025/month=12/day=01"},{"partitionName":"dora_p08@raw_application_logs@year=2025/month=12/day=02"},{"partitionName":"dora_p08@raw_application_logs@year=2025/month=12/day=03"}, ... ]} |   <-- 90 partitions lues (liste abrégée)
+1 row selected (0.106 seconds)
+|                      Explain                       |
+| {"input_tables":[{"tablename":"dora_p08@events_enriched","tabletype":"EXTERNAL_TABLE"}],"input_partitions":[{"partitionName":"dora_p08@events_enriched@event_date=2026-01-15"}]} | <-- 1 partition lue
+1 row selected (0.091 seconds)
+|                      Explain                       |
+| {"input_tables":[{"tablename":"dora_p08@events_enriched","tabletype":"EXTERNAL_TABLE"}],"input_partitions":[{"partitionName":"dora_p08@events_enriched@event_date=2025-12-01"},{"partitionName":"dora_p08@events_enriched@event_date=2025-12-02"},{"partitionName":"dora_p08@events_enriched@event_date=2025-12-03"}, ... ]} |   <-- 90 partitions lues (liste abrégée)
+1 row selected (0.081 seconds)
+|                      Explain                       |
+| STAGE DEPENDENCIES:                                |
+|   Stage-1 is a root stage                          |
+|   Stage-0 depends on stages: Stage-1               |
+|                                                    |
+| STAGE PLANS:                                       |
+|   Stage: Stage-1                                   |
+|     Map Reduce                                     |
+|       Map Operator Tree:                           |
+|           TableScan                                |
+|             alias: events_enriched                 |
+|             filterExpr: (event_date = '2026-01-15') (type: boolean) |
+|             Statistics: Num rows: 2188 Data size: 381248 Basic stats: PARTIAL Column stats: NONE |
+|             Select Operator                        |
+|               expressions: app_id (type: string)   |
+|               outputColumnNames: app_id            |
+|               Statistics: Num rows: 2188 Data size: 381248 Basic stats: PARTIAL Column stats: NONE |
+|               Group By Operator                    |
+|                 aggregations: count()              |
+|                 keys: app_id (type: string)        |
+|                 minReductionHashAggr: 0.99         |
+|                 mode: hash                         |
+|                 outputColumnNames: _col0, _col1    |
+|                 Statistics: Num rows: 2188 Data size: 381248 Basic stats: PARTIAL Column stats: NONE |
+|                 Reduce Output Operator             |
+|                   key expressions: _col0 (type: string) |
+|                   null sort order: z               |
+|                   sort order: +                    |
+|                   Map-reduce partition columns: _col0 (type: string) |
+|                   Statistics: Num rows: 2188 Data size: 381248 Basic stats: PARTIAL Column stats: NONE |
+|                   value expressions: _col1 (type: bigint) |
+|       Execution mode: vectorized                   |
+|       Reduce Operator Tree:                        |
+|         Group By Operator                          |
+|           aggregations: count(VALUE._col0)         |
+|           keys: KEY._col0 (type: string)           |
+|           mode: mergepartial                       |
+|           outputColumnNames: _col0, _col1          |
+|           Statistics: Num rows: 1094 Data size: 190624 Basic stats: PARTIAL Column stats: NONE |
+|           File Output Operator                     |
+|             compressed: false                      |
+|             Statistics: Num rows: 1094 Data size: 190624 Basic stats: PARTIAL Column stats: NONE |
+|             table:                                 |
+|                 input format: org.apache.hadoop.mapred.SequenceFileInputFormat |
+|                 output format: org.apache.hadoop.hive.ql.io.HiveSequenceFileOutputFormat |
+|                 serde: org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe |
+|                                                    |
+|   Stage: Stage-0                                   |
+|     Fetch Operator                                 |
+|       limit: -1                                    |
+|       Processor Tree:                              |
+|         ListSink                                   |
+|                                                    |
+52 rows selected (0.095 seconds)
+|                      Explain                       |
+| STAGE DEPENDENCIES:                                |
+|   Stage-1 is a root stage                          |
+|   Stage-0 depends on stages: Stage-1               |
+|                                                    |
+| STAGE PLANS:                                       |
+|   Stage: Stage-1                                   |
+|     Map Reduce                                     |
+|       Map Operator Tree:                           |
+|           TableScan                                |
+|             alias: events_enriched                 |
+|             filterExpr: (app_id = 'payment-api') (type: boolean) |
+|             Statistics: Num rows: 196675 Data size: 34244424 Basic stats: PARTIAL Column stats: NONE |
+|             Filter Operator                        |
+|               predicate: (app_id = 'payment-api') (type: boolean) |
+|               Statistics: Num rows: 5 Data size: 870 Basic stats: PARTIAL Column stats: NONE |
+|               Select Operator                      |
+|                 Statistics: Num rows: 5 Data size: 870 Basic stats: PARTIAL Column stats: NONE |
+|                 Group By Operator                  |
+|                   aggregations: count()            |
+|                   keys: true (type: boolean)       |
+|                   minReductionHashAggr: 0.99       |
+|                   mode: hash                       |
+|                   outputColumnNames: _col0, _col1  |
+|                   Statistics: Num rows: 5 Data size: 870 Basic stats: PARTIAL Column stats: NONE |
+|                   Reduce Output Operator           |
+|                     key expressions: _col0 (type: boolean) |
+|                     null sort order: z             |
+|                     sort order: +                  |
+|                     Map-reduce partition columns: _col0 (type: boolean) |
+|                     Statistics: Num rows: 5 Data size: 870 Basic stats: PARTIAL Column stats: NONE |
+|                     value expressions: _col1 (type: bigint) |
+|       Execution mode: vectorized                   |
+|       Reduce Operator Tree:                        |
+|         Group By Operator                          |
+|           aggregations: count(VALUE._col0)         |
+|           keys: KEY._col0 (type: boolean)          |
+|           mode: mergepartial                       |
+|           outputColumnNames: _col0, _col1          |
+|           Statistics: Num rows: 2 Data size: 348 Basic stats: PARTIAL Column stats: NONE |
+|           Select Operator                          |
+|             expressions: 'payment-api' (type: string), _col1 (type: bigint) |
+|             outputColumnNames: _col0, _col1        |
+|             Statistics: Num rows: 2 Data size: 348 Basic stats: PARTIAL Column stats: NONE |
+|             File Output Operator                   |
+|               compressed: false                    |
+|               Statistics: Num rows: 2 Data size: 348 Basic stats: PARTIAL Column stats: NONE |
+|               table:                               |
+|                   input format: org.apache.hadoop.mapred.SequenceFileInputFormat |
+|                   output format: org.apache.hadoop.hive.ql.io.HiveSequenceFileOutputFormat |
+|                   serde: org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe |
+|                                                    |
+|   Stage: Stage-0                                   |
+|     Fetch Operator                                 |
+|       limit: -1                                    |
+|       Processor Tree:                              |
+|         ListSink                                   |
+|                                                    |
+57 rows selected (0.112 seconds)
+| filtre_partition  |
+| 10000             |
+1 row selected (1.384 seconds)
+| filtre_colonne_normale  |
+| 10000                   |
+1 row selected (5.728 seconds)
+| filtre_partition  |
+| 10000             |
+1 row selected (1.37 seconds)
+| sans_filtre  |
+| 900000       |
+1 row selected (4.47 seconds)

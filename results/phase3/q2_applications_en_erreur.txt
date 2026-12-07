@@ -1,0 +1,55 @@
+# Résultats de hive/queries/q2_applications_en_erreur.sql (tableaux, puis nombre de lignes et temps donnés par beeline)
++-------------------+------------+-------------+--------------+-----------+--------------+-----------+----------------+-----------------+----------------------+
+|      app_id       | criticite  | evenements  | erreurs_5xx  | taux_5xx  | erreurs_4xx  | taux_4xx  | dispo_min_pct  | objectif_dispo  | jours_sous_objectif  |
++-------------------+------------+-------------+--------------+-----------+--------------+-----------+----------------+-----------------+----------------------+
+| payment-api       | critical   | 74785       | 6247         | 0.0835    | 8994         | 0.1203    | 89.25          | 99.5            | 90                   |
+| ticketing-api     | medium     | 74972       | 6222         | 0.083     | 8983         | 0.1198    | 89.94          | 99.0            | 90                   |
+| risk-engine       | critical   | 75596       | 6084         | 0.0805    | 9079         | 0.1201    | 89.89          | 99.5            | 90                   |
+| billing-worker    | high       | 74012       | 5958         | 0.0805    | 8979         | 0.1213    | 89.65          | 99.0            | 90                   |
+| datalake-ingest   | high       | 75040       | 6034         | 0.0804    | 9117         | 0.1215    | 89.98          | 99.0            | 90                   |
+| fraud-detector    | high       | 75333       | 6014         | 0.0798    | 9169         | 0.1217    | 90.22          | 99.0            | 90                   |
+| notification-api  | medium     | 74929       | 5959         | 0.0795    | 9023         | 0.1204    | 89.99          | 99.0            | 90                   |
+| auth-service      | critical   | 74514       | 5875         | 0.0788    | 9037         | 0.1213    | 90.94          | 99.5            | 90                   |
+| metrics-api       | medium     | 74913       | 5827         | 0.0778    | 9116         | 0.1217    | 90.1           | 99.0            | 90                   |
+| crm-sync          | low        | 75587       | 5874         | 0.0777    | 9214         | 0.1219    | 90.34          | 99.0            | 90                   |
+| mobile-backend    | high       | 75472       | 5813         | 0.077     | 9091         | 0.1205    | 89.94          | 99.0            | 90                   |
+| identity-portal   | medium     | 74847       | 5712         | 0.0763    | 9002         | 0.1203    | 90.45          | 99.0            | 90                   |
++-------------------+------------+-------------+--------------+-----------+--------------+-----------+----------------+-----------------+----------------------+
+12 rows selected (6.636 seconds)
++-----------------+-------------------+--------------+
+|    e.app_id     |   e.error_code    | occurrences  |
++-----------------+-------------------+--------------+
+| billing-worker  | NULL              | 3016         |
+| billing-worker  | VALIDATION_ERROR  | 822          |
+| billing-worker  | DEPENDENCY_DOWN   | 767          |
+| billing-worker  | TIMEOUT           | 690          |
+| billing-worker  | HTTP_500          | 663          |
+| payment-api     | NULL              | 3083         |
+| payment-api     | HTTP_500          | 836          |
+| payment-api     | DEPENDENCY_DOWN   | 828          |
+| payment-api     | TIMEOUT           | 771          |
+| payment-api     | VALIDATION_ERROR  | 729          |
+| ticketing-api   | NULL              | 3096         |
+| ticketing-api   | VALIDATION_ERROR  | 818          |
+| ticketing-api   | HTTP_500          | 772          |
+| ticketing-api   | TIMEOUT           | 772          |
+| ticketing-api   | DEPENDENCY_DOWN   | 764          |
++-----------------+-------------------+--------------+
+15 rows selected (16.628 seconds)
++-------------------+-----------+------------+----------------+
+|      app_id       | severity  | incidents  | duree_moy_min  |
++-------------------+-----------+------------+----------------+
+| metrics-api       | P3        | 54         | 64.4           |
+| fraud-detector    | P2        | 51         | 64.7           |
+| risk-engine       | P1        | 49         | 60.0           |
+| identity-portal   | P3        | 42         | 60.0           |
+| datalake-ingest   | P2        | 40         | 66.0           |
+| notification-api  | P3        | 39         | 60.0           |
+| ticketing-api     | P3        | 37         | 60.0           |
+| payment-api       | P1        | 37         | 66.5           |
+| mobile-backend    | P2        | 35         | 60.0           |
+| auth-service      | P1        | 29         | 60.0           |
+| crm-sync          | P4        | 28         | 68.6           |
+| billing-worker    | P2        | 25         | 60.0           |
++-------------------+-----------+------------+----------------+
+12 rows selected (6.634 seconds)

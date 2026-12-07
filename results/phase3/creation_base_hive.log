@@ -1,0 +1,47 @@
+# Création de la base Hive (scripts/04_create_hive.sh), trace condensée : en-têtes de scripts, comptes de lignes, extraits de SHOW TABLES / SHOW PARTITIONS, contrôle final
+=== 00_database.sql (db=dora_p08, base_path=/user/hadoop/datalake) ===
+1 row selected (0.039 seconds)
+=== 01_raw.sql (db=dora_p08, base_path=/user/hadoop/datalake) ===
+=== 02_reference.sql (db=dora_p08, base_path=/user/hadoop/datalake) ===
+=== 03_processed.sql (db=dora_p08, base_path=/user/hadoop/datalake) ===
+=== 04_audit.sql (db=dora_p08, base_path=/user/hadoop/datalake) ===
+=== 05_partitions.sql (db=dora_p08, base_path=/user/hadoop/datalake) ===
+| app_daily_metrics     |
+| audit_quality_daily   |
+| audit_rejects         |
+| audit_run_summary     |
+| dora_metrics          |
+| events_enriched       |
+| incidents             |
+| raw_application_logs  |
+| ref_applications      |
+| ref_deployments       |
+| ref_services          |
+| ref_sla_contracts     |
+| ref_team_budgets      |
+| ref_teams             |
+| team_daily_metrics    |
+15 rows selected (0.042 seconds)
+| year=2025/month=12/day=01  |
+| year=2026/month=02/day=28  |
+90 rows selected (0.031 seconds)
+| event_date=2025-12-01  |
+| event_date=2026-02-28  |
+90 rows selected (0.036 seconds)
+| event_date=2025-12-01  |
+| event_date=2026-02-28  |
+90 rows selected (0.031 seconds)
+| partition  |
+No rows selected (0.027 seconds)
+=== Contrôle : partitions Hive = dossiers HDFS ? ===
+raw_application_logs   HDFS=90   Hive=90   OK
+events_enriched        HDFS=90   Hive=90   OK
+app_daily_metrics      HDFS=90   Hive=90   OK
+team_daily_metrics     HDFS=90   Hive=90   OK
+incidents              HDFS=90   Hive=90   OK
+audit_rejects          HDFS=0    Hive=0    OK
+audit_quality_daily    HDFS=90   Hive=90   OK
+
+real	0m46.276s
+user	1m45.770s
+sys	0m17.061s

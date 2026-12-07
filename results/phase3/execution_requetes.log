@@ -1,0 +1,16 @@
+=== q1_volume_par_jour ===
+    2 résultats, 29 s -> /home/hadoop/projet08/results/phase3/q1_volume_par_jour.txt
+=== q2_applications_en_erreur ===
+    3 résultats, 33 s -> /home/hadoop/projet08/results/phase3/q2_applications_en_erreur.txt
+=== q3_depassements_sla ===
+    3 résultats, 18 s -> /home/hadoop/projet08/results/phase3/q3_depassements_sla.txt
+=== q4_indicateurs_equipe ===
+    2 résultats, 21 s -> /home/hadoop/projet08/results/phase3/q4_indicateurs_equipe.txt
+=== q5_explain_partitions ===
+    10 résultats, 16 s -> /home/hadoop/projet08/results/phase3/q5_explain_partitions.txt
+=== q6_filtres_et_audit ===
+    7 résultats, 36 s -> /home/hadoop/projet08/results/phase3/q6_filtres_et_audit.txt
+
+real	2m33.063s
+user	0m44.228s
+sys	0m7.660s
