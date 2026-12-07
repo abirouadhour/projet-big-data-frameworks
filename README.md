@@ -54,7 +54,12 @@ Sujet : <https://github.com/elomedah/big-data/tree/main/tp/08-dora-industrialisa
    docker exec -it --user hadoop tp-hadoop bash /home/hadoop/projet08/scripts/03_load_test_qualite.sh
    docker exec -it --user hadoop -e BASE_PATH=/user/hadoop/datalake_test_qualite tp-hadoop bash /home/hadoop/projet08/scripts/02_run_spark.sh --process-date 2026-03-01
    ```
-4. Créer les tables Hive et réparer les partitions ;
+4. Créer la base Hive `dora_p08` (15 tables externes, partitions réparées et contrôlées, rejouable) puis lancer les requêtes d'analyse (détails : [docs/03_hive.md](docs/03_hive.md)) :
+   ```bash
+   docker exec -it --user hadoop tp-hadoop bash /home/hadoop/projet08/scripts/04_create_hive.sh
+   docker exec -it --user hadoop tp-hadoop bash /home/hadoop/projet08/scripts/05_hive_queries.sh
+   ```
+   Résultats : `results/phase3/q*.txt`. Pour le jeu de test : `-e DB=dora_p08_test -e BASE_PATH=/user/hadoop/datalake_test_qualite` sur le premier script.
 5. Charger et interroger les tables HBase.
 
 Les données `datalake/` ne sont pas versionnées : elles sont fournies par l'enseignant.
