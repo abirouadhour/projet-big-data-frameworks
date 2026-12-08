@@ -68,20 +68,21 @@ Les données `datalake/` ne sont pas versionnées : elles sont fournies par l'en
    ```
    Résultat : `/home/hadoop/datalake` et `/home/hadoop/projet08` dans le conteneur.
 
-3. **Tout lancer en une commande** (10 min 35 mesurées le 8 décembre 2026, trace : `results/phase5/run_all.txt`) :
+3. **Tout lancer en une commande** (12 min 19 mesurées le 8 décembre 2026, trace : `results/phase5/run_all.txt`) :
    ```bash
    docker exec -it --user hadoop tp-hadoop bash /home/hadoop/projet08/scripts/run_all.sh
    ```
    `run_all.sh` enchaîne les étapes ci-dessous et affiche la durée de chacune. Il s'arrête à la
-   première erreur. Chaque étape peut aussi être lancée seule (tableau suivant).
+   première erreur, y compris quand un contrôle échoue (partitions Hive différentes des dossiers
+   HDFS, comptes HBase différents des TSV). Chaque étape peut aussi être lancée seule (tableau suivant).
 
 | # | Étape | Commande (dans le conteneur : `docker exec -it --user hadoop tp-hadoop bash …`) | Durée | Résultat attendu | Doc |
 |---|---|---|---:|---|---|
 | 1 | Chargement HDFS | `scripts/01_load_hdfs.sh` | ~1 min | `raw/` 90 fichiers, 306 867 228 octets ; MD5 et fsck OK ; snapshot `chargement_initial`. Relancé : vérification seule | [01](docs/01_chargement_hdfs.md) |
 | 2 | Pipeline Spark | `scripts/02_run_spark.sh --start-date 2025-12-01 --end-date 2026-02-28` | ~4 min | 900 000 événements valides, 0 rejet, 466 incidents, 1 fichier par partition, `audit/run_summary/<run_id>.json` | [02](docs/02_spark.md) |
 | 3 | Base Hive | `scripts/04_create_hive.sh` | ~1 min | base `dora_p08`, 15 tables externes, partitions Hive = dossiers HDFS (`OK`) | [03](docs/03_hive.md) |
-| 4 | Requêtes Hive | `scripts/05_hive_queries.sh` | ~2 min 30 | `results/phase3/q1..q6*.txt` (volume par jour, erreurs, SLA, équipes, EXPLAIN, filtres) | [03](docs/03_hive.md) |
-| 5 | Chargement HBase | `scripts/06_load_hbase.sh` | ~2 min | 3 tables : 466 / 70 000 / 70 000 lignes, contrôle `OK` (TSV = HBase) | [04](docs/04_hbase.md) |
+| 4 | Requêtes Hive | `scripts/05_hive_queries.sh` | ~3 min | `results/phase3/q1..q6*.txt` (volume par jour, erreurs, SLA, équipes, EXPLAIN, filtres) | [03](docs/03_hive.md) |
+| 5 | Chargement HBase | `scripts/06_load_hbase.sh` | ~2 min 45 | 3 tables : 466 / 70 000 / 70 000 lignes, contrôle `OK` (TSV = HBase) | [04](docs/04_hbase.md) |
 | 6 | Accès HBase | `scripts/07_hbase_access.sh` | ~10 s | 5 cas d'accès en quelques millisecondes, `results/phase4/acces_hbase.txt` | [04](docs/04_hbase.md) |
 | 7 | Indicateurs d'analyse | `scripts/08_analyse.sh` | ~1 min | `results/phase5/indicateurs_analyse.txt` (19 sections) | [06](docs/06_analyse.md) |
 
@@ -93,7 +94,7 @@ test séparé, généré à partir du datalake fourni, contient 10 lignes piég�
 `/user/hadoop/datalake_test_qualite`, jamais dans le vrai Data Lake :
 ```bash
 docker exec -it --user hadoop tp-hadoop bash /home/hadoop/projet08/scripts/03_load_test_qualite.sh
-docker exec -it --user hadoop -e BASE_PATH=/user/hadoop/datalake_test_qualite tp-hadoop bash /home/hadoop/projet08/scripts/02_run_spark.sh --process-date 2026-03-01
+docker exec -it --user hadoop -e DB=dora_p08_test -e BASE_PATH=/user/hadoop/datalake_test_qualite tp-hadoop bash /home/hadoop/projet08/scripts/02_run_spark.sh --process-date 2026-03-01
 docker exec -it --user hadoop -e DB=dora_p08_test -e BASE_PATH=/user/hadoop/datalake_test_qualite tp-hadoop bash /home/hadoop/projet08/scripts/04_create_hive.sh
 ```
 Attendu : 31 lignes lues, 21 valides, 10 rejets, chacun avec sa raison (`audit/rejects`).
@@ -123,42 +124,52 @@ Attendu : `97  90  306867228` et aucune différence.
 | Job Spark en attente (`ACCEPTED`) | `yarn application -list` : un autre job occupe les 2 Go | attendre ou `yarn application -kill <id>` du job bloqué |
 | beeline : *connection reset* | l'URL doit contenir `auth=noSasl` dans ce conteneur | `jdbc:hive2://localhost:10000/default;auth=noSasl` |
 | Tables HBase vides après un redémarrage | `echo "count 'dora_p08:app_events'" \| hbase shell -n` | relancer `scripts/06_load_hbase.sh` |
+| `run_all.sh` s'arrête sur `ERREUR` | le message nomme le contrôle en échec (partitions Hive, comptes HBase, job Spark) | corriger la cause, puis relancer l'étape seule ou toute la chaîne (tout est rejouable) |
 
-## Relancer sur le cluster
+## Exécution sur le cluster
 
-Le code est le même ; seuls les chemins, l'URL Hive et les ressources de lancement changent.
-Tous les scripts lisent ces variables d'environnement :
+Le code est le même que sur Docker : rien n'est écrit en dur pour le jeu Docker. Les chemins, la
+base Hive, le namespace HBase, les réglages Hive et les ressources Spark sont des variables
+d'environnement lues par tous les scripts, et les valeurs de démonstration (jour, application,
+incident, `request_id`) sont lues dans les données chargées.
 
-| Variable | Docker (défaut) | Cluster |
-|---|---|---|
-| `BASE_PATH` | `/user/$(whoami)/datalake` | idem : `/user/<compte>/datalake` (défaut correct si on lance avec le compte étudiant) |
-| `HIVE_URL` | `jdbc:hive2://localhost:10000/default;auth=noSasl` | URL JDBC du HiveServer2 du cluster, par exemple `jdbc:hive2://<serveur>:10000/default` |
-| `NUM_EXECUTORS`, `EXECUTOR_CORES`, `EXECUTOR_MEMORY` | `1`, `1`, `640m` | par exemple `4`, `2`, `2g` |
-| `SPARK_EXTRA_ARGS` (pour `run_all.sh`) | vide | `--shuffle-partitions 24` |
-| `START_DATE`, `END_DATE` (pour `run_all.sh`) | `2025-12-01`, `2026-02-28` | les dates du jeu cluster (au moins 30 jours de 50 000 événements) |
+### Paramètres à adapter
 
-1. Copier le jeu de données du cluster et ce dépôt sur la passerelle (`scp` ou `git clone`) :
-   `~/datalake` et `~/projet08`.
-2. Charger HDFS (même script, chemins en arguments) :
-   ```bash
-   bash ~/projet08/scripts/01_load_hdfs.sh ~/datalake /user/<compte>/datalake
-   ```
-3. Lancer la chaîne :
+| Variable | Rôle | Docker (défaut) | Cluster |
+|---|---|---|---|
+| `BASE_PATH` | racine HDFS du Data Lake | `/user/$(whoami)/datalake` | `/user/<compte>/datalake` (défaut correct avec le compte étudiant) |
+| `DB` | base Hive (aussi citée dans la colonne `hive_partition`) | `dora_p08` | une base par compte, par exemple `p08_<compte>` |
+| `HBASE_NS` | namespace HBase | `dora_p08` | un namespace par compte, par exemple `p08_<compte>` |
+| `HIVE_URL` | URL JDBC de HiveServer2 | `jdbc:hive2://localhost:10000/default;auth=noSasl` | URL du HiveServer2 du cluster, par exemple `jdbc:hive2://<serveur>:10000/default` |
+| `HIVE_SETTINGS` | réglages de session des requêtes Hive | `hive/queries/00_reglages_docker.sql` | `hive/queries/00_reglages_cluster.sql` |
+| `NUM_EXECUTORS`, `EXECUTOR_CORES`, `EXECUTOR_MEMORY` | ressources Spark sur YARN | `1`, `1`, `640m` | par exemple `4`, `2`, `2g` |
+| `SPARK_EXTRA_ARGS` | options du job Spark | vide | `--shuffle-partitions 24` |
+| `START_DATE`, `END_DATE` | plage traitée | première et dernière partition de `raw/` | idem (rien à fixer) |
+| `HBASE_DAYS` | fenêtre chargée dans HBase | `7` | `7` |
+| `HBASE_COMPRESSION` | codec des tables HBase | `SNAPPY` | `SNAPPY`, ou `NONE` si le codec n'est pas installé |
+| `DEMO_DATE`, `DEMO_APP`, `DEMO_TEAM` | valeurs des requêtes filtrées et des accès HBase | jour du milieu des partitions, `payment-api` et son équipe | idem, ou une application du jeu cluster |
+
+### Procédure
+
+1. Sur la passerelle du cluster, récupérer le jeu de données du cluster dans `~/datalake` et ce
+   dépôt dans `~/projet08` (`git clone` ou `scp`).
+2. Lancer toute la chaîne. Son étape 1 charge `~/datalake` dans `/user/<compte>/datalake` :
    ```bash
    cd ~/projet08
-   NUM_EXECUTORS=4 EXECUTOR_CORES=2 EXECUTOR_MEMORY=2g SPARK_EXTRA_ARGS="--shuffle-partitions 24" \
+   DB=p08_<compte> HBASE_NS=p08_<compte> \
    HIVE_URL='jdbc:hive2://<serveur>:10000/default' \
-   START_DATE=<premier jour> END_DATE=<dernier jour> \
+   HIVE_SETTINGS=hive/queries/00_reglages_cluster.sql \
+   NUM_EXECUTORS=4 EXECUTOR_CORES=2 EXECUTOR_MEMORY=2g SPARK_EXTRA_ARGS="--shuffle-partitions 24" \
    bash scripts/run_all.sh
    ```
-4. Points d'attention sur le cluster :
-   - les requêtes `hive/queries/q*.sql` commencent par des réglages propres au conteneur
-     (mode local, `hive.auto.convert.join=false`) ; sur le cluster, on peut retirer ces lignes
-     (expliqué dans [docs/03_hive.md](docs/03_hive.md), section 7). `HiveInputFormat` reste utile ;
-   - HBase : le namespace `dora_p08` doit pouvoir être créé par le compte étudiant ; sinon,
-     demander un namespace ou adapter le préfixe dans `hbase/*.hbase` et `scripts/06_load_hbase.sh` ;
-   - le chargement HBase exporte toujours les 7 derniers jours (`HBASE_DAYS` pour en changer) ;
-   - les identifiants de connexion au cluster ne sont jamais écrits dans le dépôt.
+3. Ranger les traces dans `results/cluster/` : `results/phase3/`, `results/phase4/` et
+   `results/phase5/` (dont `run_all.txt` et `run_summary_run_all.json`) sont produits comme sur Docker.
+
+Comme sur Docker, chaque contrôle est bloquant : la chaîne s'arrête si une partition Hive ne
+correspond pas à un dossier HDFS, si une table HBase n'a pas le nombre de lignes exporté, ou si un
+job échoue. Le snapshot HDFS de `raw/` demande des droits d'administrateur : sans eux, le script de
+chargement l'indique et protège `raw/` par les droits d'écriture (`chmod a-w`). Les identifiants
+de connexion au cluster ne sont jamais écrits dans le dépôt.
 
 ## Résultats et documentation
 
@@ -169,6 +180,8 @@ Tous les scripts lisent ces variables d'environnement :
 | 2 | pipeline Spark, qualité, incidents, audit | `results/phase2/` | [02_spark.md](docs/02_spark.md) |
 | 3 | Hive : tables externes, partitions, requêtes | `results/phase3/` | [03_hive.md](docs/03_hive.md) |
 | 4 | HBase : modèle, chargement, accès | `results/phase4/` | [04_hbase.md](docs/04_hbase.md) |
-| 5 | architecture, limites, analyse, chaîne complète | `results/phase5/` | [05_architecture.md](docs/05_architecture.md), [06_analyse.md](docs/06_analyse.md) |
+| 5 | architecture, limites, analyse, chaîne complète (`run_all.txt`, `run_summary_run_all.json`) | `results/phase5/` | [05_architecture.md](docs/05_architecture.md), [06_analyse.md](docs/06_analyse.md) |
 
 État d'avancement et décisions validées : [docs/ETAT_AVANCEMENT.md](docs/ETAT_AVANCEMENT.md).
+Conformité au sujet, exigence par exigence : [docs/CONFORMITE.md](docs/CONFORMITE.md).
+Traces d'exécution sur le cluster de l'université : `results/cluster/`.

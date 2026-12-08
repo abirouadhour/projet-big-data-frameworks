@@ -9,7 +9,8 @@
 | 2 – Pipeline Spark | 90 jours en 254 s, 1 fichier par partition, 466 incidents, jeu de test : 21 valides + 10 rejets | `c8a8cbd` | [02_spark.md](02_spark.md) |
 | 3 – Hive | base `dora_p08`, 15 tables externes, 90 partitions Hive = 90 dossiers HDFS, 6 fichiers de requêtes (dont EXPLAIN) en 2 min 33 | `ee8c6fd` (scripts) + `fee0567` (doc et résultats) | [03_hive.md](03_hive.md) |
 | 4 – HBase | namespace `dora_p08`, 3 tables (466 incidents, 70 000 événements sur 7 jours, index léger de 70 000 request_id), comptes HBase = TSV, 5 cas d'accès en 6 à 420 ms recoupés avec Hive | `94e496b` (code et traces) + `bf369d5` (doc) | [04_hbase.md](04_hbase.md) |
-| 5 – Documentation et analyse | architecture avec schéma, schémas, partitionnement, qualité, audit, HBase, limites ; analyse des indicateurs (job Spark reproductible) ; README de relance Docker A à Z et cluster ; chaîne complète `scripts/run_all.sh` testée | `186402b`, `c67a018`, `396a351` et le commit qui ajoute ce fichier (« Phase 5 : documentation et analyse ») | [05_architecture.md](05_architecture.md), [06_analyse.md](06_analyse.md) |
+| 5 – Documentation et analyse | architecture avec schéma, schémas, partitionnement, qualité, audit, HBase, limites ; analyse des indicateurs (job Spark reproductible) ; README de relance Docker A à Z et cluster ; chaîne complète `scripts/run_all.sh` testée | `186402b`, `c67a018`, `396a351`, `7a1346f` | [05_architecture.md](05_architecture.md), [06_analyse.md](06_analyse.md) |
+| Revue avant phase 6 | matrice de conformité au sujet ([CONFORMITE.md](CONFORMITE.md)) ; 5 améliorations validées par abir : contrôles bloquants, rejeu exact d'un jour (purge des partitions + `SYNC PARTITIONS`), projet paramétrable pour le cluster (`DB`, `HBASE_NS`, dates et clés lues dans les données, section README), traces régénérées par une seule exécution de `run_all.sh` (739 s, code retour 0), code de profilage réécrit ; justification des petits fichiers (S13) | `434989f` (Spark), `cdfbae9` (scripts), `a5e16dc` (Hive et HBase) + les deux commits « Revue avant phase 6 (4/4) » (docs, puis traces) | [CONFORMITE.md](CONFORMITE.md) |
 
 ## 2. Reste à faire
 
@@ -51,16 +52,18 @@ echo "list_namespace_tables 'dora_p08'" | hbase shell -n   # 3 tables
 ```
 
 Si quelque chose manque après un redémarrage : `bash /home/hadoop/projet08/scripts/run_all.sh`
-reconstruit tout (environ 11 min, voir le README). En cas de panne : `docker compose logs`, puis
+reconstruit tout (environ 12 min, voir le README). En cas de panne : `docker compose logs`, puis
 `hdfs dfsadmin -report` avant toute correction.
 
 ## 5. Prochain pas exact
 
-Revue complète avant la phase 6 (demandée par abir) : matrice de conformité au sujet
-(`docs/CONFORMITE.md`), relecture par critère d'évaluation, qualité du rendu, au plus 5
-améliorations rattachées au sujet et validées par abir, puis nouvelle exécution de `run_all.sh`.
+Revue terminée et poussée le 8 décembre au soir ; aucun job Spark, Hive, MapReduce ou HBase
+ne tournait à la clôture (YARN : 0 application, `mapred job -list` : 0). Voir le tableau
+ci-dessus et `docs/CONFORMITE.md` : tout est OK sauf la
+présentation et la démonstration. Traces du cluster de l'université à ajouter dans
+`results/cluster/` dès qu'abir aura l'accès SSH (procédure : README, « Exécution sur le cluster »).
 
-Ensuite, phase 6 – Présentation et démo : support synthétique (architecture, choix, chiffres clés, limites),
+**Prochaine étape : phase 6 – Présentation et démo** : support synthétique (architecture, choix, chiffres clés, limites),
 script de démonstration live de 10 minutes réparti entre 3 personnes (HDFS et Spark ; Hive ;
 HBase et analyse), fiche de questions/réponses pour l'oral reprenant les phrases d'oral des docs
 00 à 06. Prévoir de lancer `run_all.sh` avant la démo, pour ne montrer en direct que des étapes
