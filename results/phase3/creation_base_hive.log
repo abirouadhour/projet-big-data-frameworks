@@ -1,11 +1,823 @@
-# Création de la base Hive (scripts/04_create_hive.sh), trace condensée : en-têtes de scripts, comptes de lignes, extraits de SHOW TABLES / SHOW PARTITIONS, contrôle final
+# scripts/04_create_hive.sh - extrait de run_all.sh du 8 décembre 2026 (messages beeline filtrés)
+################ 3/7 Hive (base) ################
 === 00_database.sql (db=dora_p08, base_path=/user/hadoop/datalake) ===
-1 row selected (0.039 seconds)
+Connecting to jdbc:hive2://localhost:10000/default;auth=noSasl
+Connected to: Apache Hive (version 4.0.1)
+Driver: Hive JDBC (version 4.0.1)
+Transaction isolation: TRANSACTION_REPEATABLE_READ
+0: jdbc:hive2://localhost:10000/default> -- =============================================================================
+0: jdbc:hive2://localhost:10000/default> -- Projet 08 - Hive : 00 - base de donn??es d??di??e
+0: jdbc:hive2://localhost:10000/default> -- Rejouable : IF NOT EXISTS. Variables (pass??es par scripts/04_create_hive.sh) :
+0: jdbc:hive2://localhost:10000/default> --   db        nom de la base           (d??faut : dora_p08)
+0: jdbc:hive2://localhost:10000/default> --   base_path racine HDFS du Data Lake (d??faut : /user/hadoop/datalake)
+0: jdbc:hive2://localhost:10000/default> -- La base ne contient que des tables EXTERNES : supprimer une table ou la base
+0: jdbc:hive2://localhost:10000/default> -- ne supprime jamais les fichiers HDFS du Data Lake.
+0: jdbc:hive2://localhost:10000/default> -- =============================================================================
+0: jdbc:hive2://localhost:10000/default> CREATE DATABASE IF NOT EXISTS ${hivevar:db}
+. . . . . . . . . . . . . . . . . . . .> COMMENT 'Projet 08 - fil rouge DORA : tables externes sur ${hivevar:base_path}'
+. . . . . . . . . . . . . . . . . . . .> WITH DBPROPERTIES ('projet' = 'p08-dora', 'datalake' = '${hivevar:base_path}');
+COMMENT 'Projet 08 - fil rouge DORA : tables externes sur /user/hadoop/datalake'
+WITH DBPROPERTIES ('projet' = 'p08-dora', 'datalake' = '/user/hadoop/datalake')
+COMMENT 'Projet 08 - fil rouge DORA : tables externes sur /user/hadoop/datalake'
+WITH DBPROPERTIES ('projet' = 'p08-dora', 'datalake' = '/user/hadoop/datalake')
+No rows affected (0.084 seconds)
+0: jdbc:hive2://localhost:10000/default> 
+0: jdbc:hive2://localhost:10000/default> DESCRIBE DATABASE EXTENDED ${hivevar:db};
++-----------+----------------------------------------------------+----------------------------------------------------+----------------------------------------------------+-------------+-------------+-----------------+----------------+----------------------------------------------------+
+|  db_name  |                      comment                       |                      location                      |                  managedlocation                   | owner_name  | owner_type  | connector_name  | remote_dbname  |                     parameters                     |
++-----------+----------------------------------------------------+----------------------------------------------------+----------------------------------------------------+-------------+-------------+-----------------+----------------+----------------------------------------------------+
+| dora_p08  | Projet 08 - fil rouge DORA : tables externes sur /user/hadoop/datalake | hdfs://localhost:9000/user/hive/warehouse/dora_p08.db | hdfs://localhost:9000/user/hive/warehouse/dora_p08.db | hadoop      | USER        |                 |                | {datalake=/user/hadoop/datalake, projet=p08-dora}  |
++-----------+----------------------------------------------------+----------------------------------------------------+----------------------------------------------------+-------------+-------------+-----------------+----------------+----------------------------------------------------+
+1 row selected (0.068 seconds)
+0: jdbc:hive2://localhost:10000/default> 
+0: jdbc:hive2://localhost:10000/default> Closing: 0: jdbc:hive2://localhost:10000/default;auth=noSasl
 === 01_raw.sql (db=dora_p08, base_path=/user/hadoop/datalake) ===
+Connecting to jdbc:hive2://localhost:10000/default;auth=noSasl
+Connected to: Apache Hive (version 4.0.1)
+Driver: Hive JDBC (version 4.0.1)
+Transaction isolation: TRANSACTION_REPEATABLE_READ
+0: jdbc:hive2://localhost:10000/default> -- =============================================================================
+0: jdbc:hive2://localhost:10000/default> -- Projet 08 - Hive : 01 - zone raw (logs bruts, CSV, lecture seule)
+0: jdbc:hive2://localhost:10000/default> -- Table EXTERNE pos??e sur les fichiers tels qu'ils ont ??t?? charg??s : aucune copie,
+0: jdbc:hive2://localhost:10000/default> -- aucune ??criture dans raw/. Partitions year/month/day = dossiers HDFS du sujet.
+0: jdbc:hive2://localhost:10000/default> -- Rejouable : DROP TABLE IF EXISTS sur une table externe ne supprime que la
+0: jdbc:hive2://localhost:10000/default> -- d??finition (m??tadonn??es), jamais les fichiers.
+0: jdbc:hive2://localhost:10000/default> -- =============================================================================
+0: jdbc:hive2://localhost:10000/default> USE ${hivevar:db};
+No rows affected (0.057 seconds)
+0: jdbc:hive2://localhost:10000/default> 
+0: jdbc:hive2://localhost:10000/default> DROP TABLE IF EXISTS raw_application_logs;
+No rows affected (0.126 seconds)
+0: jdbc:hive2://localhost:10000/default> CREATE EXTERNAL TABLE raw_application_logs (
+. . . . . . . . . . . . . . . . . . . .>   event_id          STRING,
+. . . . . . . . . . . . . . . . . . . .>   event_ts          STRING  COMMENT 'texte brut yyyy-MM-ddTHH:mm:ss (typ?? et contr??l?? par Spark)',
+. . . . . . . . . . . . . . . . . . . .>   event_date        STRING,
+. . . . . . . . . . . . . . . . . . . .>   event_hour        INT,
+. . . . . . . . . . . . . . . . . . . .>   app_id            STRING,
+. . . . . . . . . . . . . . . . . . . .>   team_id           STRING,
+. . . . . . . . . . . . . . . . . . . .>   service_name      STRING,
+. . . . . . . . . . . . . . . . . . . .>   environment       STRING,
+. . . . . . . . . . . . . . . . . . . .>   region            STRING,
+. . . . . . . . . . . . . . . . . . . .>   endpoint          STRING,
+. . . . . . . . . . . . . . . . . . . .>   event_type        STRING,
+. . . . . . . . . . . . . . . . . . . .>   severity          STRING,
+. . . . . . . . . . . . . . . . . . . .>   status_code       INT,
+. . . . . . . . . . . . . . . . . . . .>   response_time_ms  INT,
+. . . . . . . . . . . . . . . . . . . .>   bytes_in          BIGINT,
+. . . . . . . . . . . . . . . . . . . .>   bytes_out         BIGINT,
+. . . . . . . . . . . . . . . . . . . .>   request_id        STRING,
+. . . . . . . . . . . . . . . . . . . .>   trace_id          STRING,
+. . . . . . . . . . . . . . . . . . . .>   session_id        STRING,
+. . . . . . . . . . . . . . . . . . . .>   user_type         STRING,
+. . . . . . . . . . . . . . . . . . . .>   channel           STRING,
+. . . . . . . . . . . . . . . . . . . .>   dependency        STRING,
+. . . . . . . . . . . . . . . . . . . .>   deployment_id     STRING,
+. . . . . . . . . . . . . . . . . . . .>   build_version     STRING,
+. . . . . . . . . . . . . . . . . . . .>   host              STRING,
+. . . . . . . . . . . . . . . . . . . .>   pod_name          STRING,
+. . . . . . . . . . . . . . . . . . . .>   retry_count       INT,
+. . . . . . . . . . . . . . . . . . . .>   error_code        STRING,
+. . . . . . . . . . . . . . . . . . . .>   is_sla_breach     BOOLEAN,
+. . . . . . . . . . . . . . . . . . . .>   message           STRING
+. . . . . . . . . . . . . . . . . . . .> )
+. . . . . . . . . . . . . . . . . . . .> COMMENT 'Logs applicatifs bruts (CSV fourni), 1 fichier par jour'
+. . . . . . . . . . . . . . . . . . . .> PARTITIONED BY (year STRING, month STRING, day STRING)
+. . . . . . . . . . . . . . . . . . . .> ROW FORMAT SERDE 'org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe'
+. . . . . . . . . . . . . . . . . . . .> WITH SERDEPROPERTIES ('field.delim' = ',', 'serialization.null.format' = '')
+. . . . . . . . . . . . . . . . . . . .> STORED AS TEXTFILE
+. . . . . . . . . . . . . . . . . . . .> LOCATION '${hivevar:base_path}/raw/application_logs'
+. . . . . . . . . . . . . . . . . . . .> TBLPROPERTIES ('skip.header.line.count' = '1');
+event_id          STRING,
+event_ts          STRING  COMMENT 'texte brut yyyy-MM-ddTHH:mm:ss (typ?? et contr??l?? par Spark)',
+event_date        STRING,
+event_hour        INT,
+app_id            STRING,
+team_id           STRING,
+service_name      STRING,
+environment       STRING,
+region            STRING,
+endpoint          STRING,
+event_type        STRING,
+severity          STRING,
+status_code       INT,
+response_time_ms  INT,
+bytes_in          BIGINT,
+bytes_out         BIGINT,
+request_id        STRING,
+trace_id          STRING,
+session_id        STRING,
+user_type         STRING,
+channel           STRING,
+dependency        STRING,
+deployment_id     STRING,
+build_version     STRING,
+host              STRING,
+pod_name          STRING,
+retry_count       INT,
+error_code        STRING,
+is_sla_breach     BOOLEAN,
+message           STRING
+)
+COMMENT 'Logs applicatifs bruts (CSV fourni), 1 fichier par jour'
+PARTITIONED BY (year STRING, month STRING, day STRING)
+ROW FORMAT SERDE 'org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe'
+WITH SERDEPROPERTIES ('field.delim' = ',', 'serialization.null.format' = '')
+STORED AS TEXTFILE
+LOCATION '/user/hadoop/datalake/raw/application_logs'
+TBLPROPERTIES ('skip.header.line.count' = '1')
+event_id          STRING,
+event_ts          STRING  COMMENT 'texte brut yyyy-MM-ddTHH:mm:ss (typ?? et contr??l?? par Spark)',
+event_date        STRING,
+event_hour        INT,
+app_id            STRING,
+team_id           STRING,
+service_name      STRING,
+environment       STRING,
+region            STRING,
+endpoint          STRING,
+event_type        STRING,
+severity          STRING,
+status_code       INT,
+response_time_ms  INT,
+bytes_in          BIGINT,
+bytes_out         BIGINT,
+request_id        STRING,
+trace_id          STRING,
+session_id        STRING,
+user_type         STRING,
+channel           STRING,
+dependency        STRING,
+deployment_id     STRING,
+build_version     STRING,
+host              STRING,
+pod_name          STRING,
+retry_count       INT,
+error_code        STRING,
+is_sla_breach     BOOLEAN,
+message           STRING
+)
+COMMENT 'Logs applicatifs bruts (CSV fourni), 1 fichier par jour'
+PARTITIONED BY (year STRING, month STRING, day STRING)
+ROW FORMAT SERDE 'org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe'
+WITH SERDEPROPERTIES ('field.delim' = ',', 'serialization.null.format' = '')
+STORED AS TEXTFILE
+LOCATION '/user/hadoop/datalake/raw/application_logs'
+TBLPROPERTIES ('skip.header.line.count' = '1')
+No rows affected (0.067 seconds)
+0: jdbc:hive2://localhost:10000/default> 
+0: jdbc:hive2://localhost:10000/default> Closing: 0: jdbc:hive2://localhost:10000/default;auth=noSasl
 === 02_reference.sql (db=dora_p08, base_path=/user/hadoop/datalake) ===
+Connecting to jdbc:hive2://localhost:10000/default;auth=noSasl
+Connected to: Apache Hive (version 4.0.1)
+Driver: Hive JDBC (version 4.0.1)
+Transaction isolation: TRANSACTION_REPEATABLE_READ
+0: jdbc:hive2://localhost:10000/default> -- =============================================================================
+0: jdbc:hive2://localhost:10000/default> -- Projet 08 - Hive : 02 - zone reference (6 r??f??rentiels CSV, non partitionn??s)
+0: jdbc:hive2://localhost:10000/default> -- Un dossier HDFS par r??f??rentiel = une table externe. Rejouable (DROP + CREATE
+0: jdbc:hive2://localhost:10000/default> -- de tables externes : les fichiers ne sont jamais supprim??s).
+0: jdbc:hive2://localhost:10000/default> -- =============================================================================
+0: jdbc:hive2://localhost:10000/default> USE ${hivevar:db};
+No rows affected (0.079 seconds)
+0: jdbc:hive2://localhost:10000/default> 
+0: jdbc:hive2://localhost:10000/default> DROP TABLE IF EXISTS ref_applications;
+No rows affected (0.054 seconds)
+0: jdbc:hive2://localhost:10000/default> CREATE EXTERNAL TABLE ref_applications (
+. . . . . . . . . . . . . . . . . . . .>   app_id STRING, app_name STRING, team_id STRING, criticality STRING,
+. . . . . . . . . . . . . . . . . . . .>   runtime STRING, tier STRING, primary_region STRING
+. . . . . . . . . . . . . . . . . . . .> )
+. . . . . . . . . . . . . . . . . . . .> COMMENT 'R??f??rentiel des 12 applications'
+. . . . . . . . . . . . . . . . . . . .> ROW FORMAT SERDE 'org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe'
+. . . . . . . . . . . . . . . . . . . .> WITH SERDEPROPERTIES ('field.delim' = ',', 'serialization.null.format' = '')
+. . . . . . . . . . . . . . . . . . . .> STORED AS TEXTFILE
+. . . . . . . . . . . . . . . . . . . .> LOCATION '${hivevar:base_path}/reference/applications'
+. . . . . . . . . . . . . . . . . . . .> TBLPROPERTIES ('skip.header.line.count' = '1');
+app_id STRING, app_name STRING, team_id STRING, criticality STRING,
+runtime STRING, tier STRING, primary_region STRING
+)
+COMMENT 'R??f??rentiel des 12 applications'
+ROW FORMAT SERDE 'org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe'
+WITH SERDEPROPERTIES ('field.delim' = ',', 'serialization.null.format' = '')
+STORED AS TEXTFILE
+LOCATION '/user/hadoop/datalake/reference/applications'
+TBLPROPERTIES ('skip.header.line.count' = '1')
+app_id STRING, app_name STRING, team_id STRING, criticality STRING,
+runtime STRING, tier STRING, primary_region STRING
+)
+COMMENT 'R??f??rentiel des 12 applications'
+ROW FORMAT SERDE 'org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe'
+WITH SERDEPROPERTIES ('field.delim' = ',', 'serialization.null.format' = '')
+STORED AS TEXTFILE
+LOCATION '/user/hadoop/datalake/reference/applications'
+TBLPROPERTIES ('skip.header.line.count' = '1')
+No rows affected (0.058 seconds)
+0: jdbc:hive2://localhost:10000/default> 
+0: jdbc:hive2://localhost:10000/default> DROP TABLE IF EXISTS ref_teams;
+No rows affected (0.053 seconds)
+0: jdbc:hive2://localhost:10000/default> CREATE EXTERNAL TABLE ref_teams (
+. . . . . . . . . . . . . . . . . . . .>   team_id STRING, team_name STRING, domain STRING, location STRING
+. . . . . . . . . . . . . . . . . . . .> )
+. . . . . . . . . . . . . . . . . . . .> COMMENT 'R??f??rentiel des 6 ??quipes'
+. . . . . . . . . . . . . . . . . . . .> ROW FORMAT SERDE 'org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe'
+. . . . . . . . . . . . . . . . . . . .> WITH SERDEPROPERTIES ('field.delim' = ',', 'serialization.null.format' = '')
+. . . . . . . . . . . . . . . . . . . .> STORED AS TEXTFILE
+. . . . . . . . . . . . . . . . . . . .> LOCATION '${hivevar:base_path}/reference/teams'
+. . . . . . . . . . . . . . . . . . . .> TBLPROPERTIES ('skip.header.line.count' = '1');
+team_id STRING, team_name STRING, domain STRING, location STRING
+)
+COMMENT 'R??f??rentiel des 6 ??quipes'
+ROW FORMAT SERDE 'org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe'
+WITH SERDEPROPERTIES ('field.delim' = ',', 'serialization.null.format' = '')
+STORED AS TEXTFILE
+LOCATION '/user/hadoop/datalake/reference/teams'
+TBLPROPERTIES ('skip.header.line.count' = '1')
+team_id STRING, team_name STRING, domain STRING, location STRING
+)
+COMMENT 'R??f??rentiel des 6 ??quipes'
+ROW FORMAT SERDE 'org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe'
+WITH SERDEPROPERTIES ('field.delim' = ',', 'serialization.null.format' = '')
+STORED AS TEXTFILE
+LOCATION '/user/hadoop/datalake/reference/teams'
+TBLPROPERTIES ('skip.header.line.count' = '1')
+No rows affected (0.055 seconds)
+0: jdbc:hive2://localhost:10000/default> 
+0: jdbc:hive2://localhost:10000/default> DROP TABLE IF EXISTS ref_team_budgets;
+No rows affected (0.078 seconds)
+0: jdbc:hive2://localhost:10000/default> CREATE EXTERNAL TABLE ref_team_budgets (
+. . . . . . . . . . . . . . . . . . . .>   team_id STRING, budget_year INT, currency STRING, annual_budget BIGINT,
+. . . . . . . . . . . . . . . . . . . .>   cloud_budget BIGINT, run_budget BIGINT, compliance_budget BIGINT,
+. . . . . . . . . . . . . . . . . . . .>   run_budget_ratio DOUBLE, budget_domain STRING
+. . . . . . . . . . . . . . . . . . . .> )
+. . . . . . . . . . . . . . . . . . . .> COMMENT 'Budgets annuels par ??quipe (exercice 2026)'
+. . . . . . . . . . . . . . . . . . . .> ROW FORMAT SERDE 'org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe'
+. . . . . . . . . . . . . . . . . . . .> WITH SERDEPROPERTIES ('field.delim' = ',', 'serialization.null.format' = '')
+. . . . . . . . . . . . . . . . . . . .> STORED AS TEXTFILE
+. . . . . . . . . . . . . . . . . . . .> LOCATION '${hivevar:base_path}/reference/team_budgets'
+. . . . . . . . . . . . . . . . . . . .> TBLPROPERTIES ('skip.header.line.count' = '1');
+team_id STRING, budget_year INT, currency STRING, annual_budget BIGINT,
+cloud_budget BIGINT, run_budget BIGINT, compliance_budget BIGINT,
+run_budget_ratio DOUBLE, budget_domain STRING
+)
+COMMENT 'Budgets annuels par ??quipe (exercice 2026)'
+ROW FORMAT SERDE 'org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe'
+WITH SERDEPROPERTIES ('field.delim' = ',', 'serialization.null.format' = '')
+STORED AS TEXTFILE
+LOCATION '/user/hadoop/datalake/reference/team_budgets'
+TBLPROPERTIES ('skip.header.line.count' = '1')
+team_id STRING, budget_year INT, currency STRING, annual_budget BIGINT,
+cloud_budget BIGINT, run_budget BIGINT, compliance_budget BIGINT,
+run_budget_ratio DOUBLE, budget_domain STRING
+)
+COMMENT 'Budgets annuels par ??quipe (exercice 2026)'
+ROW FORMAT SERDE 'org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe'
+WITH SERDEPROPERTIES ('field.delim' = ',', 'serialization.null.format' = '')
+STORED AS TEXTFILE
+LOCATION '/user/hadoop/datalake/reference/team_budgets'
+TBLPROPERTIES ('skip.header.line.count' = '1')
+No rows affected (0.055 seconds)
+0: jdbc:hive2://localhost:10000/default> 
+0: jdbc:hive2://localhost:10000/default> DROP TABLE IF EXISTS ref_services;
+No rows affected (0.078 seconds)
+0: jdbc:hive2://localhost:10000/default> CREATE EXTERNAL TABLE ref_services (
+. . . . . . . . . . . . . . . . . . . .>   service_name STRING, app_id STRING, endpoint STRING, audience STRING, criticality STRING
+. . . . . . . . . . . . . . . . . . . .> )
+. . . . . . . . . . . . . . . . . . . .> COMMENT 'Services expos??s (un endpoint par application)'
+. . . . . . . . . . . . . . . . . . . .> ROW FORMAT SERDE 'org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe'
+. . . . . . . . . . . . . . . . . . . .> WITH SERDEPROPERTIES ('field.delim' = ',', 'serialization.null.format' = '')
+. . . . . . . . . . . . . . . . . . . .> STORED AS TEXTFILE
+. . . . . . . . . . . . . . . . . . . .> LOCATION '${hivevar:base_path}/reference/services'
+. . . . . . . . . . . . . . . . . . . .> TBLPROPERTIES ('skip.header.line.count' = '1');
+service_name STRING, app_id STRING, endpoint STRING, audience STRING, criticality STRING
+)
+COMMENT 'Services expos??s (un endpoint par application)'
+ROW FORMAT SERDE 'org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe'
+WITH SERDEPROPERTIES ('field.delim' = ',', 'serialization.null.format' = '')
+STORED AS TEXTFILE
+LOCATION '/user/hadoop/datalake/reference/services'
+TBLPROPERTIES ('skip.header.line.count' = '1')
+service_name STRING, app_id STRING, endpoint STRING, audience STRING, criticality STRING
+)
+COMMENT 'Services expos??s (un endpoint par application)'
+ROW FORMAT SERDE 'org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe'
+WITH SERDEPROPERTIES ('field.delim' = ',', 'serialization.null.format' = '')
+STORED AS TEXTFILE
+LOCATION '/user/hadoop/datalake/reference/services'
+TBLPROPERTIES ('skip.header.line.count' = '1')
+No rows affected (0.036 seconds)
+0: jdbc:hive2://localhost:10000/default> 
+0: jdbc:hive2://localhost:10000/default> DROP TABLE IF EXISTS ref_sla_contracts;
+No rows affected (0.074 seconds)
+0: jdbc:hive2://localhost:10000/default> CREATE EXTERNAL TABLE ref_sla_contracts (
+. . . . . . . . . . . . . . . . . . . .>   app_id STRING, sla_ms INT, availability_target DOUBLE, rto_minutes INT, rpo_minutes INT
+. . . . . . . . . . . . . . . . . . . .> )
+. . . . . . . . . . . . . . . . . . . .> COMMENT 'Contrats SLA par application'
+. . . . . . . . . . . . . . . . . . . .> ROW FORMAT SERDE 'org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe'
+. . . . . . . . . . . . . . . . . . . .> WITH SERDEPROPERTIES ('field.delim' = ',', 'serialization.null.format' = '')
+. . . . . . . . . . . . . . . . . . . .> STORED AS TEXTFILE
+. . . . . . . . . . . . . . . . . . . .> LOCATION '${hivevar:base_path}/reference/sla_contracts'
+. . . . . . . . . . . . . . . . . . . .> TBLPROPERTIES ('skip.header.line.count' = '1');
+app_id STRING, sla_ms INT, availability_target DOUBLE, rto_minutes INT, rpo_minutes INT
+)
+COMMENT 'Contrats SLA par application'
+ROW FORMAT SERDE 'org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe'
+WITH SERDEPROPERTIES ('field.delim' = ',', 'serialization.null.format' = '')
+STORED AS TEXTFILE
+LOCATION '/user/hadoop/datalake/reference/sla_contracts'
+TBLPROPERTIES ('skip.header.line.count' = '1')
+app_id STRING, sla_ms INT, availability_target DOUBLE, rto_minutes INT, rpo_minutes INT
+)
+COMMENT 'Contrats SLA par application'
+ROW FORMAT SERDE 'org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe'
+WITH SERDEPROPERTIES ('field.delim' = ',', 'serialization.null.format' = '')
+STORED AS TEXTFILE
+LOCATION '/user/hadoop/datalake/reference/sla_contracts'
+TBLPROPERTIES ('skip.header.line.count' = '1')
+No rows affected (0.058 seconds)
+0: jdbc:hive2://localhost:10000/default> 
+0: jdbc:hive2://localhost:10000/default> DROP TABLE IF EXISTS ref_deployments;
+No rows affected (0.059 seconds)
+0: jdbc:hive2://localhost:10000/default> CREATE EXTERNAL TABLE ref_deployments (
+. . . . . . . . . . . . . . . . . . . .>   deployment_id STRING, app_id STRING, build_version STRING,
+. . . . . . . . . . . . . . . . . . . .>   deployed_at TIMESTAMP COMMENT 'lu au format yyyy-MM-ddTHH:mm:ss (timestamp.formats)',
+. . . . . . . . . . . . . . . . . . . .>   strategy STRING
+. . . . . . . . . . . . . . . . . . . .> )
+. . . . . . . . . . . . . . . . . . . .> COMMENT 'D??ploiements (48, du 5 au 20 janvier 2026)'
+. . . . . . . . . . . . . . . . . . . .> ROW FORMAT SERDE 'org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe'
+. . . . . . . . . . . . . . . . . . . .> WITH SERDEPROPERTIES ('field.delim' = ',', 'serialization.null.format' = '',
+. . . . . . . . . . . . . . . . . . . .>                       'timestamp.formats' = 'yyyy-MM-dd\'T\'HH:mm:ss')
+. . . . . . . . . . . . . . . . . . . .> STORED AS TEXTFILE
+. . . . . . . . . . . . . . . . . . . .> LOCATION '${hivevar:base_path}/reference/deployments'
+. . . . . . . . . . . . . . . . . . . .> TBLPROPERTIES ('skip.header.line.count' = '1');
+deployment_id STRING, app_id STRING, build_version STRING,
+deployed_at TIMESTAMP COMMENT 'lu au format yyyy-MM-ddTHH:mm:ss (timestamp.formats)',
+strategy STRING
+)
+COMMENT 'D??ploiements (48, du 5 au 20 janvier 2026)'
+ROW FORMAT SERDE 'org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe'
+WITH SERDEPROPERTIES ('field.delim' = ',', 'serialization.null.format' = '',
+'timestamp.formats' = 'yyyy-MM-dd\'T\'HH:mm:ss')
+STORED AS TEXTFILE
+LOCATION '/user/hadoop/datalake/reference/deployments'
+TBLPROPERTIES ('skip.header.line.count' = '1')
+deployment_id STRING, app_id STRING, build_version STRING,
+deployed_at TIMESTAMP COMMENT 'lu au format yyyy-MM-ddTHH:mm:ss (timestamp.formats)',
+strategy STRING
+)
+COMMENT 'D??ploiements (48, du 5 au 20 janvier 2026)'
+ROW FORMAT SERDE 'org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe'
+WITH SERDEPROPERTIES ('field.delim' = ',', 'serialization.null.format' = '',
+'timestamp.formats' = 'yyyy-MM-dd\'T\'HH:mm:ss')
+STORED AS TEXTFILE
+LOCATION '/user/hadoop/datalake/reference/deployments'
+TBLPROPERTIES ('skip.header.line.count' = '1')
+No rows affected (0.055 seconds)
+0: jdbc:hive2://localhost:10000/default> 
+0: jdbc:hive2://localhost:10000/default> Closing: 0: jdbc:hive2://localhost:10000/default;auth=noSasl
 === 03_processed.sql (db=dora_p08, base_path=/user/hadoop/datalake) ===
+Connecting to jdbc:hive2://localhost:10000/default;auth=noSasl
+Connected to: Apache Hive (version 4.0.1)
+Driver: Hive JDBC (version 4.0.1)
+Transaction isolation: TRANSACTION_REPEATABLE_READ
+0: jdbc:hive2://localhost:10000/default> -- =============================================================================
+0: jdbc:hive2://localhost:10000/default> -- Projet 08 - Hive : 03 - zone processed (sorties Parquet du pipeline Spark)
+0: jdbc:hive2://localhost:10000/default> -- Tables externes partitionn??es par event_date : m??me d??coupage que les dossiers
+0: jdbc:hive2://localhost:10000/default> -- HDFS ??crits par Spark (event_date=YYYY-MM-DD). Les colonnes Parquet sont lues
+0: jdbc:hive2://localhost:10000/default> -- par nom. Rejouable (DROP + CREATE de tables externes).
+0: jdbc:hive2://localhost:10000/default> -- =============================================================================
+0: jdbc:hive2://localhost:10000/default> USE ${hivevar:db};
+No rows affected (0.083 seconds)
+0: jdbc:hive2://localhost:10000/default> 
+0: jdbc:hive2://localhost:10000/default> DROP TABLE IF EXISTS events_enriched;
+No rows affected (0.12 seconds)
+0: jdbc:hive2://localhost:10000/default> CREATE EXTERNAL TABLE events_enriched (
+. . . . . . . . . . . . . . . . . . . .>   event_id STRING, request_id STRING, trace_id STRING, session_id STRING,
+. . . . . . . . . . . . . . . . . . . .>   event_ts STRING, event_timestamp TIMESTAMP, event_hour INT,
+. . . . . . . . . . . . . . . . . . . .>   app_id STRING, app_name STRING, app_criticality STRING, runtime STRING, tier STRING,
+. . . . . . . . . . . . . . . . . . . .>   team_id STRING, team_name STRING, team_domain STRING, location STRING,
+. . . . . . . . . . . . . . . . . . . .>   service_name STRING, endpoint STRING, audience STRING, service_criticality STRING,
+. . . . . . . . . . . . . . . . . . . .>   environment STRING, region STRING, primary_region STRING, is_secondary_region BOOLEAN,
+. . . . . . . . . . . . . . . . . . . .>   event_type STRING, severity STRING, host STRING, pod_name STRING, dependency STRING,
+. . . . . . . . . . . . . . . . . . . .>   deployment_id STRING, build_version STRING, deployed_at TIMESTAMP, deployment_strategy STRING,
+. . . . . . . . . . . . . . . . . . . .>   user_type STRING, channel STRING,
+. . . . . . . . . . . . . . . . . . . .>   status_code INT, response_time_ms INT, bytes_in BIGINT, bytes_out BIGINT, retry_count INT,
+. . . . . . . . . . . . . . . . . . . .>   error_code STRING, message STRING,
+. . . . . . . . . . . . . . . . . . . .>   is_server_error BOOLEAN, is_client_error BOOLEAN,
+. . . . . . . . . . . . . . . . . . . .>   sla_ms INT, availability_target DOUBLE, rto_minutes INT, rpo_minutes INT,
+. . . . . . . . . . . . . . . . . . . .>   is_sla_breach BOOLEAN, sla_breach_computed BOOLEAN, latency_bucket STRING,
+. . . . . . . . . . . . . . . . . . . .>   warn_event_before_deploy BOOLEAN, warn_error_code_mismatch BOOLEAN,
+. . . . . . . . . . . . . . . . . . . .>   warn_unknown_deployment BOOLEAN, warn_sla_flag_mismatch BOOLEAN,
+. . . . . . . . . . . . . . . . . . . .>   source_file STRING, hdfs_path STRING, hive_partition STRING
+. . . . . . . . . . . . . . . . . . . .> )
+. . . . . . . . . . . . . . . . . . . .> COMMENT '??v??nements valides enrichis par les 6 r??f??rentiels (1 fichier Parquet par jour, tri?? par app_id)'
+. . . . . . . . . . . . . . . . . . . .> PARTITIONED BY (event_date STRING)
+. . . . . . . . . . . . . . . . . . . .> STORED AS PARQUET
+. . . . . . . . . . . . . . . . . . . .> LOCATION '${hivevar:base_path}/processed/events_enriched';
+event_id STRING, request_id STRING, trace_id STRING, session_id STRING,
+event_ts STRING, event_timestamp TIMESTAMP, event_hour INT,
+app_id STRING, app_name STRING, app_criticality STRING, runtime STRING, tier STRING,
+team_id STRING, team_name STRING, team_domain STRING, location STRING,
+service_name STRING, endpoint STRING, audience STRING, service_criticality STRING,
+environment STRING, region STRING, primary_region STRING, is_secondary_region BOOLEAN,
+event_type STRING, severity STRING, host STRING, pod_name STRING, dependency STRING,
+deployment_id STRING, build_version STRING, deployed_at TIMESTAMP, deployment_strategy STRING,
+user_type STRING, channel STRING,
+status_code INT, response_time_ms INT, bytes_in BIGINT, bytes_out BIGINT, retry_count INT,
+error_code STRING, message STRING,
+is_server_error BOOLEAN, is_client_error BOOLEAN,
+sla_ms INT, availability_target DOUBLE, rto_minutes INT, rpo_minutes INT,
+is_sla_breach BOOLEAN, sla_breach_computed BOOLEAN, latency_bucket STRING,
+warn_event_before_deploy BOOLEAN, warn_error_code_mismatch BOOLEAN,
+warn_unknown_deployment BOOLEAN, warn_sla_flag_mismatch BOOLEAN,
+source_file STRING, hdfs_path STRING, hive_partition STRING
+)
+COMMENT '??v??nements valides enrichis par les 6 r??f??rentiels (1 fichier Parquet par jour, tri?? par app_id)'
+PARTITIONED BY (event_date STRING)
+STORED AS PARQUET
+LOCATION '/user/hadoop/datalake/processed/events_enriched'
+event_id STRING, request_id STRING, trace_id STRING, session_id STRING,
+event_ts STRING, event_timestamp TIMESTAMP, event_hour INT,
+app_id STRING, app_name STRING, app_criticality STRING, runtime STRING, tier STRING,
+team_id STRING, team_name STRING, team_domain STRING, location STRING,
+service_name STRING, endpoint STRING, audience STRING, service_criticality STRING,
+environment STRING, region STRING, primary_region STRING, is_secondary_region BOOLEAN,
+event_type STRING, severity STRING, host STRING, pod_name STRING, dependency STRING,
+deployment_id STRING, build_version STRING, deployed_at TIMESTAMP, deployment_strategy STRING,
+user_type STRING, channel STRING,
+status_code INT, response_time_ms INT, bytes_in BIGINT, bytes_out BIGINT, retry_count INT,
+error_code STRING, message STRING,
+is_server_error BOOLEAN, is_client_error BOOLEAN,
+sla_ms INT, availability_target DOUBLE, rto_minutes INT, rpo_minutes INT,
+is_sla_breach BOOLEAN, sla_breach_computed BOOLEAN, latency_bucket STRING,
+warn_event_before_deploy BOOLEAN, warn_error_code_mismatch BOOLEAN,
+warn_unknown_deployment BOOLEAN, warn_sla_flag_mismatch BOOLEAN,
+source_file STRING, hdfs_path STRING, hive_partition STRING
+)
+COMMENT '??v??nements valides enrichis par les 6 r??f??rentiels (1 fichier Parquet par jour, tri?? par app_id)'
+PARTITIONED BY (event_date STRING)
+STORED AS PARQUET
+LOCATION '/user/hadoop/datalake/processed/events_enriched'
+No rows affected (0.061 seconds)
+0: jdbc:hive2://localhost:10000/default> 
+0: jdbc:hive2://localhost:10000/default> DROP TABLE IF EXISTS app_daily_metrics;
+No rows affected (0.12 seconds)
+0: jdbc:hive2://localhost:10000/default> CREATE EXTERNAL TABLE app_daily_metrics (
+. . . . . . . . . . . . . . . . . . . .>   app_id STRING, app_name STRING, app_criticality STRING, team_id STRING,
+. . . . . . . . . . . . . . . . . . . .>   sla_ms INT, availability_target DOUBLE,
+. . . . . . . . . . . . . . . . . . . .>   event_count BIGINT, server_error_count BIGINT, client_error_count BIGINT, sla_breach_count BIGINT,
+. . . . . . . . . . . . . . . . . . . .>   avg_response_time_ms DOUBLE, p50_response_time_ms INT, p95_response_time_ms INT,
+. . . . . . . . . . . . . . . . . . . .>   p99_response_time_ms INT, max_response_time_ms INT,
+. . . . . . . . . . . . . . . . . . . .>   bytes_in BIGINT, bytes_out BIGINT, retry_count BIGINT, deployments_seen BIGINT,
+. . . . . . . . . . . . . . . . . . . .>   events_before_deploy BIGINT,
+. . . . . . . . . . . . . . . . . . . .>   server_error_rate DOUBLE, client_error_rate DOUBLE, sla_breach_rate DOUBLE,
+. . . . . . . . . . . . . . . . . . . .>   availability_pct DOUBLE, availability_met BOOLEAN
+. . . . . . . . . . . . . . . . . . . .> )
+. . . . . . . . . . . . . . . . . . . .> COMMENT 'Indicateurs quotidiens par application'
+. . . . . . . . . . . . . . . . . . . .> PARTITIONED BY (event_date STRING)
+. . . . . . . . . . . . . . . . . . . .> STORED AS PARQUET
+. . . . . . . . . . . . . . . . . . . .> LOCATION '${hivevar:base_path}/processed/app_daily_metrics';
+app_id STRING, app_name STRING, app_criticality STRING, team_id STRING,
+sla_ms INT, availability_target DOUBLE,
+event_count BIGINT, server_error_count BIGINT, client_error_count BIGINT, sla_breach_count BIGINT,
+avg_response_time_ms DOUBLE, p50_response_time_ms INT, p95_response_time_ms INT,
+p99_response_time_ms INT, max_response_time_ms INT,
+bytes_in BIGINT, bytes_out BIGINT, retry_count BIGINT, deployments_seen BIGINT,
+events_before_deploy BIGINT,
+server_error_rate DOUBLE, client_error_rate DOUBLE, sla_breach_rate DOUBLE,
+availability_pct DOUBLE, availability_met BOOLEAN
+)
+COMMENT 'Indicateurs quotidiens par application'
+PARTITIONED BY (event_date STRING)
+STORED AS PARQUET
+LOCATION '/user/hadoop/datalake/processed/app_daily_metrics'
+app_id STRING, app_name STRING, app_criticality STRING, team_id STRING,
+sla_ms INT, availability_target DOUBLE,
+event_count BIGINT, server_error_count BIGINT, client_error_count BIGINT, sla_breach_count BIGINT,
+avg_response_time_ms DOUBLE, p50_response_time_ms INT, p95_response_time_ms INT,
+p99_response_time_ms INT, max_response_time_ms INT,
+bytes_in BIGINT, bytes_out BIGINT, retry_count BIGINT, deployments_seen BIGINT,
+events_before_deploy BIGINT,
+server_error_rate DOUBLE, client_error_rate DOUBLE, sla_breach_rate DOUBLE,
+availability_pct DOUBLE, availability_met BOOLEAN
+)
+COMMENT 'Indicateurs quotidiens par application'
+PARTITIONED BY (event_date STRING)
+STORED AS PARQUET
+LOCATION '/user/hadoop/datalake/processed/app_daily_metrics'
+No rows affected (0.055 seconds)
+0: jdbc:hive2://localhost:10000/default> 
+0: jdbc:hive2://localhost:10000/default> DROP TABLE IF EXISTS team_daily_metrics;
+No rows affected (0.076 seconds)
+0: jdbc:hive2://localhost:10000/default> CREATE EXTERNAL TABLE team_daily_metrics (
+. . . . . . . . . . . . . . . . . . . .>   team_id STRING, team_name STRING, team_domain STRING,
+. . . . . . . . . . . . . . . . . . . .>   event_count BIGINT, app_count BIGINT, server_error_count BIGINT, client_error_count BIGINT,
+. . . . . . . . . . . . . . . . . . . .>   sla_breach_count BIGINT, avg_response_time_ms DOUBLE, p95_response_time_ms INT,
+. . . . . . . . . . . . . . . . . . . .>   server_error_rate DOUBLE, sla_breach_rate DOUBLE,
+. . . . . . . . . . . . . . . . . . . .>   budget_year INT, currency STRING, annual_budget BIGINT, run_budget BIGINT, cloud_budget BIGINT,
+. . . . . . . . . . . . . . . . . . . .>   run_budget_ratio DOUBLE, daily_run_budget DOUBLE, run_cost_per_1k_events DOUBLE
+. . . . . . . . . . . . . . . . . . . .> )
+. . . . . . . . . . . . . . . . . . . .> COMMENT 'Indicateurs quotidiens et budget run par ??quipe'
+. . . . . . . . . . . . . . . . . . . .> PARTITIONED BY (event_date STRING)
+. . . . . . . . . . . . . . . . . . . .> STORED AS PARQUET
+. . . . . . . . . . . . . . . . . . . .> LOCATION '${hivevar:base_path}/processed/team_daily_metrics';
+team_id STRING, team_name STRING, team_domain STRING,
+event_count BIGINT, app_count BIGINT, server_error_count BIGINT, client_error_count BIGINT,
+sla_breach_count BIGINT, avg_response_time_ms DOUBLE, p95_response_time_ms INT,
+server_error_rate DOUBLE, sla_breach_rate DOUBLE,
+budget_year INT, currency STRING, annual_budget BIGINT, run_budget BIGINT, cloud_budget BIGINT,
+run_budget_ratio DOUBLE, daily_run_budget DOUBLE, run_cost_per_1k_events DOUBLE
+)
+COMMENT 'Indicateurs quotidiens et budget run par ??quipe'
+PARTITIONED BY (event_date STRING)
+STORED AS PARQUET
+LOCATION '/user/hadoop/datalake/processed/team_daily_metrics'
+team_id STRING, team_name STRING, team_domain STRING,
+event_count BIGINT, app_count BIGINT, server_error_count BIGINT, client_error_count BIGINT,
+sla_breach_count BIGINT, avg_response_time_ms DOUBLE, p95_response_time_ms INT,
+server_error_rate DOUBLE, sla_breach_rate DOUBLE,
+budget_year INT, currency STRING, annual_budget BIGINT, run_budget BIGINT, cloud_budget BIGINT,
+run_budget_ratio DOUBLE, daily_run_budget DOUBLE, run_cost_per_1k_events DOUBLE
+)
+COMMENT 'Indicateurs quotidiens et budget run par ??quipe'
+PARTITIONED BY (event_date STRING)
+STORED AS PARQUET
+LOCATION '/user/hadoop/datalake/processed/team_daily_metrics'
+No rows affected (0.054 seconds)
+0: jdbc:hive2://localhost:10000/default> 
+0: jdbc:hive2://localhost:10000/default> DROP TABLE IF EXISTS incidents;
+No rows affected (0.082 seconds)
+0: jdbc:hive2://localhost:10000/default> CREATE EXTERNAL TABLE incidents (
+. . . . . . . . . . . . . . . . . . . .>   incident_id STRING, app_id STRING, app_name STRING, app_criticality STRING, team_id STRING,
+. . . . . . . . . . . . . . . . . . . .>   severity STRING, start_ts TIMESTAMP, end_ts TIMESTAMP, duration_minutes INT,
+. . . . . . . . . . . . . . . . . . . .>   window_count BIGINT, event_count BIGINT, server_error_count BIGINT, sla_breach_count BIGINT,
+. . . . . . . . . . . . . . . . . . . .>   server_error_rate DOUBLE, sla_breach_rate DOUBLE,
+. . . . . . . . . . . . . . . . . . . .>   max_response_time_ms INT, worst_p95_response_time_ms INT,
+. . . . . . . . . . . . . . . . . . . .>   top_error_code STRING, deployment_id STRING, detection_rule STRING, thresholds STRING,
+. . . . . . . . . . . . . . . . . . . .>   hdfs_path STRING, hive_partition STRING
+. . . . . . . . . . . . . . . . . . . .> )
+. . . . . . . . . . . . . . . . . . . .> COMMENT 'Incidents d??tect??s (fen??tres d une heure fusionn??es), partition = jour de d??but'
+. . . . . . . . . . . . . . . . . . . .> PARTITIONED BY (event_date STRING)
+. . . . . . . . . . . . . . . . . . . .> STORED AS PARQUET
+. . . . . . . . . . . . . . . . . . . .> LOCATION '${hivevar:base_path}/processed/incidents';
+incident_id STRING, app_id STRING, app_name STRING, app_criticality STRING, team_id STRING,
+severity STRING, start_ts TIMESTAMP, end_ts TIMESTAMP, duration_minutes INT,
+window_count BIGINT, event_count BIGINT, server_error_count BIGINT, sla_breach_count BIGINT,
+server_error_rate DOUBLE, sla_breach_rate DOUBLE,
+max_response_time_ms INT, worst_p95_response_time_ms INT,
+top_error_code STRING, deployment_id STRING, detection_rule STRING, thresholds STRING,
+hdfs_path STRING, hive_partition STRING
+)
+COMMENT 'Incidents d??tect??s (fen??tres d une heure fusionn??es), partition = jour de d??but'
+PARTITIONED BY (event_date STRING)
+STORED AS PARQUET
+LOCATION '/user/hadoop/datalake/processed/incidents'
+incident_id STRING, app_id STRING, app_name STRING, app_criticality STRING, team_id STRING,
+severity STRING, start_ts TIMESTAMP, end_ts TIMESTAMP, duration_minutes INT,
+window_count BIGINT, event_count BIGINT, server_error_count BIGINT, sla_breach_count BIGINT,
+server_error_rate DOUBLE, sla_breach_rate DOUBLE,
+max_response_time_ms INT, worst_p95_response_time_ms INT,
+top_error_code STRING, deployment_id STRING, detection_rule STRING, thresholds STRING,
+hdfs_path STRING, hive_partition STRING
+)
+COMMENT 'Incidents d??tect??s (fen??tres d une heure fusionn??es), partition = jour de d??but'
+PARTITIONED BY (event_date STRING)
+STORED AS PARQUET
+LOCATION '/user/hadoop/datalake/processed/incidents'
+No rows affected (0.057 seconds)
+0: jdbc:hive2://localhost:10000/default> 
+0: jdbc:hive2://localhost:10000/default> DROP TABLE IF EXISTS dora_metrics;
+No rows affected (0.073 seconds)
+0: jdbc:hive2://localhost:10000/default> CREATE EXTERNAL TABLE dora_metrics (
+. . . . . . . . . . . . . . . . . . . .>   app_id STRING, app_name STRING, team_id STRING, criticality STRING,
+. . . . . . . . . . . . . . . . . . . .>   deployment_count BIGINT, failed_deployment_count BIGINT, incident_count BIGINT,
+. . . . . . . . . . . . . . . . . . . .>   mttr_minutes DOUBLE, period_start STRING, period_end STRING, period_days INT,
+. . . . . . . . . . . . . . . . . . . .>   deployment_frequency_per_week DOUBLE, change_failure_rate DOUBLE
+. . . . . . . . . . . . . . . . . . . .> )
+. . . . . . . . . . . . . . . . . . . .> COMMENT 'Indicateurs DORA par application sur la p??riode de la derni??re ex??cution'
+. . . . . . . . . . . . . . . . . . . .> STORED AS PARQUET
+. . . . . . . . . . . . . . . . . . . .> LOCATION '${hivevar:base_path}/processed/dora_metrics';
+app_id STRING, app_name STRING, team_id STRING, criticality STRING,
+deployment_count BIGINT, failed_deployment_count BIGINT, incident_count BIGINT,
+mttr_minutes DOUBLE, period_start STRING, period_end STRING, period_days INT,
+deployment_frequency_per_week DOUBLE, change_failure_rate DOUBLE
+)
+COMMENT 'Indicateurs DORA par application sur la p??riode de la derni??re ex??cution'
+STORED AS PARQUET
+LOCATION '/user/hadoop/datalake/processed/dora_metrics'
+app_id STRING, app_name STRING, team_id STRING, criticality STRING,
+deployment_count BIGINT, failed_deployment_count BIGINT, incident_count BIGINT,
+mttr_minutes DOUBLE, period_start STRING, period_end STRING, period_days INT,
+deployment_frequency_per_week DOUBLE, change_failure_rate DOUBLE
+)
+COMMENT 'Indicateurs DORA par application sur la p??riode de la derni??re ex??cution'
+STORED AS PARQUET
+LOCATION '/user/hadoop/datalake/processed/dora_metrics'
+No rows affected (0.055 seconds)
+0: jdbc:hive2://localhost:10000/default> 
+0: jdbc:hive2://localhost:10000/default> Closing: 0: jdbc:hive2://localhost:10000/default;auth=noSasl
 === 04_audit.sql (db=dora_p08, base_path=/user/hadoop/datalake) ===
+Connecting to jdbc:hive2://localhost:10000/default;auth=noSasl
+Connected to: Apache Hive (version 4.0.1)
+Driver: Hive JDBC (version 4.0.1)
+Transaction isolation: TRANSACTION_REPEATABLE_READ
+0: jdbc:hive2://localhost:10000/default> -- =============================================================================
+0: jdbc:hive2://localhost:10000/default> -- Projet 08 - Hive : 04 - zone audit (rejets, contr??les qualit??, r??sum??s d'ex??cution)
+0: jdbc:hive2://localhost:10000/default> -- Rejouable (DROP + CREATE de tables externes). Si aucune ligne n'a jamais ??t??
+0: jdbc:hive2://localhost:10000/default> -- rejet??e, le dossier audit/rejects n'existe pas encore : Hive le cr??e vide.
+0: jdbc:hive2://localhost:10000/default> -- =============================================================================
+0: jdbc:hive2://localhost:10000/default> USE ${hivevar:db};
+No rows affected (0.08 seconds)
+0: jdbc:hive2://localhost:10000/default> 
+0: jdbc:hive2://localhost:10000/default> DROP TABLE IF EXISTS audit_rejects;
+No rows affected (0.08 seconds)
+0: jdbc:hive2://localhost:10000/default> CREATE EXTERNAL TABLE audit_rejects (
+. . . . . . . . . . . . . . . . . . . .>   event_id STRING, event_ts STRING, event_date_raw STRING, event_hour INT,
+. . . . . . . . . . . . . . . . . . . .>   app_id STRING, team_id STRING, service_name STRING, environment STRING, region STRING,
+. . . . . . . . . . . . . . . . . . . .>   endpoint STRING, event_type STRING, severity STRING, status_code INT, response_time_ms INT,
+. . . . . . . . . . . . . . . . . . . .>   bytes_in BIGINT, bytes_out BIGINT, request_id STRING, trace_id STRING, session_id STRING,
+. . . . . . . . . . . . . . . . . . . .>   user_type STRING, channel STRING, dependency STRING, deployment_id STRING, build_version STRING,
+. . . . . . . . . . . . . . . . . . . .>   host STRING, pod_name STRING, retry_count INT, error_code STRING, is_sla_breach BOOLEAN,
+. . . . . . . . . . . . . . . . . . . .>   message STRING,
+. . . . . . . . . . . . . . . . . . . .>   raw_line STRING COMMENT 'ligne brute quand elle ne respecte pas le sch??ma',
+. . . . . . . . . . . . . . . . . . . .>   year STRING, month STRING, day STRING, source_file STRING, partition_date STRING,
+. . . . . . . . . . . . . . . . . . . .>   event_timestamp TIMESTAMP,
+. . . . . . . . . . . . . . . . . . . .>   reject_reason STRING COMMENT 'premi??re r??gle de rejet viol??e'
+. . . . . . . . . . . . . . . . . . . .> )
+. . . . . . . . . . . . . . . . . . . .> COMMENT 'Lignes rejet??es par le pipeline Spark, avec leur raison'
+. . . . . . . . . . . . . . . . . . . .> PARTITIONED BY (event_date STRING)
+. . . . . . . . . . . . . . . . . . . .> STORED AS PARQUET
+. . . . . . . . . . . . . . . . . . . .> LOCATION '${hivevar:base_path}/audit/rejects';
+event_id STRING, event_ts STRING, event_date_raw STRING, event_hour INT,
+app_id STRING, team_id STRING, service_name STRING, environment STRING, region STRING,
+endpoint STRING, event_type STRING, severity STRING, status_code INT, response_time_ms INT,
+bytes_in BIGINT, bytes_out BIGINT, request_id STRING, trace_id STRING, session_id STRING,
+user_type STRING, channel STRING, dependency STRING, deployment_id STRING, build_version STRING,
+host STRING, pod_name STRING, retry_count INT, error_code STRING, is_sla_breach BOOLEAN,
+message STRING,
+raw_line STRING COMMENT 'ligne brute quand elle ne respecte pas le sch??ma',
+year STRING, month STRING, day STRING, source_file STRING, partition_date STRING,
+event_timestamp TIMESTAMP,
+reject_reason STRING COMMENT 'premi??re r??gle de rejet viol??e'
+)
+COMMENT 'Lignes rejet??es par le pipeline Spark, avec leur raison'
+PARTITIONED BY (event_date STRING)
+STORED AS PARQUET
+LOCATION '/user/hadoop/datalake/audit/rejects'
+event_id STRING, event_ts STRING, event_date_raw STRING, event_hour INT,
+app_id STRING, team_id STRING, service_name STRING, environment STRING, region STRING,
+endpoint STRING, event_type STRING, severity STRING, status_code INT, response_time_ms INT,
+bytes_in BIGINT, bytes_out BIGINT, request_id STRING, trace_id STRING, session_id STRING,
+user_type STRING, channel STRING, dependency STRING, deployment_id STRING, build_version STRING,
+host STRING, pod_name STRING, retry_count INT, error_code STRING, is_sla_breach BOOLEAN,
+message STRING,
+raw_line STRING COMMENT 'ligne brute quand elle ne respecte pas le sch??ma',
+year STRING, month STRING, day STRING, source_file STRING, partition_date STRING,
+event_timestamp TIMESTAMP,
+reject_reason STRING COMMENT 'premi??re r??gle de rejet viol??e'
+)
+COMMENT 'Lignes rejet??es par le pipeline Spark, avec leur raison'
+PARTITIONED BY (event_date STRING)
+STORED AS PARQUET
+LOCATION '/user/hadoop/datalake/audit/rejects'
+No rows affected (0.062 seconds)
+0: jdbc:hive2://localhost:10000/default> 
+0: jdbc:hive2://localhost:10000/default> DROP TABLE IF EXISTS audit_quality_daily;
+No rows affected (0.117 seconds)
+0: jdbc:hive2://localhost:10000/default> CREATE EXTERNAL TABLE audit_quality_daily (
+. . . . . . . . . . . . . . . . . . . .>   app_id STRING, check_type STRING COMMENT 'reject ou warning', check_name STRING,
+. . . . . . . . . . . . . . . . . . . .>   failed_count BIGINT, valid_events BIGINT, failed_pct DOUBLE, run_id STRING
+. . . . . . . . . . . . . . . . . . . .> )
+. . . . . . . . . . . . . . . . . . . .> COMMENT 'Compteurs des contr??les qualit?? par jour et par application'
+. . . . . . . . . . . . . . . . . . . .> PARTITIONED BY (event_date STRING)
+. . . . . . . . . . . . . . . . . . . .> STORED AS PARQUET
+. . . . . . . . . . . . . . . . . . . .> LOCATION '${hivevar:base_path}/audit/quality_daily';
+app_id STRING, check_type STRING COMMENT 'reject ou warning', check_name STRING,
+failed_count BIGINT, valid_events BIGINT, failed_pct DOUBLE, run_id STRING
+)
+COMMENT 'Compteurs des contr??les qualit?? par jour et par application'
+PARTITIONED BY (event_date STRING)
+STORED AS PARQUET
+LOCATION '/user/hadoop/datalake/audit/quality_daily'
+app_id STRING, check_type STRING COMMENT 'reject ou warning', check_name STRING,
+failed_count BIGINT, valid_events BIGINT, failed_pct DOUBLE, run_id STRING
+)
+COMMENT 'Compteurs des contr??les qualit?? par jour et par application'
+PARTITIONED BY (event_date STRING)
+STORED AS PARQUET
+LOCATION '/user/hadoop/datalake/audit/quality_daily'
+No rows affected (0.055 seconds)
+0: jdbc:hive2://localhost:10000/default> 
+0: jdbc:hive2://localhost:10000/default> DROP TABLE IF EXISTS audit_run_summary;
+No rows affected (0.057 seconds)
+0: jdbc:hive2://localhost:10000/default> CREATE EXTERNAL TABLE audit_run_summary (
+. . . . . . . . . . . . . . . . . . . .>   run_id STRING,
+. . . . . . . . . . . . . . . . . . . .>   status STRING,
+. . . . . . . . . . . . . . . . . . . .>   started_at_utc STRING,
+. . . . . . . . . . . . . . . . . . . .>   finished_at_utc STRING,
+. . . . . . . . . . . . . . . . . . . .>   duration_seconds DOUBLE,
+. . . . . . . . . . . . . . . . . . . .>   spark STRUCT<application_id:STRING, application_name:STRING, spark_version:STRING,
+. . . . . . . . . . . . . . . . . . . .>                master:STRING, shuffle_partitions:STRING, partition_overwrite_mode:STRING>,
+. . . . . . . . . . . . . . . . . . . .>   parameters STRUCT<base_path:STRING, start_date:STRING, end_date:STRING, output_format:STRING,
+. . . . . . . . . . . . . . . . . . . .>                     shuffle_partitions:INT, incident_window_minutes:INT, incident_min_events:INT,
+. . . . . . . . . . . . . . . . . . . .>                     incident_error_rate:DOUBLE, incident_sla_rate:DOUBLE>,
+. . . . . . . . . . . . . . . . . . . .>   `input` STRUCT<dates_requested:INT, dates_found:INT, dates_missing:ARRAY<STRING>,
+. . . . . . . . . . . . . . . . . . . .>                  rows_read:BIGINT, reference_rows:MAP<STRING,BIGINT>>,
+. . . . . . . . . . . . . . . . . . . .>   quality STRUCT<rows_valid:BIGINT, rows_rejected:BIGINT,
+. . . . . . . . . . . . . . . . . . . .>                  rejected_by_reason:MAP<STRING,BIGINT>,
+. . . . . . . . . . . . . . . . . . . .>                  warnings:MAP<STRING,STRUCT<`count`:BIGINT, pct:DOUBLE>>>,
+. . . . . . . . . . . . . . . . . . . .>   results STRUCT<server_error_rate:DOUBLE, sla_breach_rate:DOUBLE, incidents:BIGINT,
+. . . . . . . . . . . . . . . . . . . .>                  incidents_by_severity:MAP<STRING,BIGINT>>,
+. . . . . . . . . . . . . . . . . . . .>   step_seconds MAP<STRING,DOUBLE>,
+. . . . . . . . . . . . . . . . . . . .>   error STRING
+. . . . . . . . . . . . . . . . . . . .> )
+. . . . . . . . . . . . . . . . . . . .> COMMENT 'R??sum??s d ex??cution JSON (un fichier par ex??cution du job Spark)'
+. . . . . . . . . . . . . . . . . . . .> ROW FORMAT SERDE 'org.apache.hadoop.hive.serde2.JsonSerDe'
+. . . . . . . . . . . . . . . . . . . .> STORED AS TEXTFILE
+. . . . . . . . . . . . . . . . . . . .> LOCATION '${hivevar:base_path}/audit/run_summary';
+run_id STRING,
+status STRING,
+started_at_utc STRING,
+finished_at_utc STRING,
+duration_seconds DOUBLE,
+spark STRUCT<application_id:STRING, application_name:STRING, spark_version:STRING,
+master:STRING, shuffle_partitions:STRING, partition_overwrite_mode:STRING>,
+parameters STRUCT<base_path:STRING, start_date:STRING, end_date:STRING, output_format:STRING,
+shuffle_partitions:INT, incident_window_minutes:INT, incident_min_events:INT,
+incident_error_rate:DOUBLE, incident_sla_rate:DOUBLE>,
+`input` STRUCT<dates_requested:INT, dates_found:INT, dates_missing:ARRAY<STRING>,
+rows_read:BIGINT, reference_rows:MAP<STRING,BIGINT>>,
+quality STRUCT<rows_valid:BIGINT, rows_rejected:BIGINT,
+rejected_by_reason:MAP<STRING,BIGINT>,
+warnings:MAP<STRING,STRUCT<`count`:BIGINT, pct:DOUBLE>>>,
+results STRUCT<server_error_rate:DOUBLE, sla_breach_rate:DOUBLE, incidents:BIGINT,
+incidents_by_severity:MAP<STRING,BIGINT>>,
+step_seconds MAP<STRING,DOUBLE>,
+error STRING
+)
+COMMENT 'R??sum??s d ex??cution JSON (un fichier par ex??cution du job Spark)'
+ROW FORMAT SERDE 'org.apache.hadoop.hive.serde2.JsonSerDe'
+STORED AS TEXTFILE
+LOCATION '/user/hadoop/datalake/audit/run_summary'
+run_id STRING,
+status STRING,
+started_at_utc STRING,
+finished_at_utc STRING,
+duration_seconds DOUBLE,
+spark STRUCT<application_id:STRING, application_name:STRING, spark_version:STRING,
+master:STRING, shuffle_partitions:STRING, partition_overwrite_mode:STRING>,
+parameters STRUCT<base_path:STRING, start_date:STRING, end_date:STRING, output_format:STRING,
+shuffle_partitions:INT, incident_window_minutes:INT, incident_min_events:INT,
+incident_error_rate:DOUBLE, incident_sla_rate:DOUBLE>,
+`input` STRUCT<dates_requested:INT, dates_found:INT, dates_missing:ARRAY<STRING>,
+rows_read:BIGINT, reference_rows:MAP<STRING,BIGINT>>,
+quality STRUCT<rows_valid:BIGINT, rows_rejected:BIGINT,
+rejected_by_reason:MAP<STRING,BIGINT>,
+warnings:MAP<STRING,STRUCT<`count`:BIGINT, pct:DOUBLE>>>,
+results STRUCT<server_error_rate:DOUBLE, sla_breach_rate:DOUBLE, incidents:BIGINT,
+incidents_by_severity:MAP<STRING,BIGINT>>,
+step_seconds MAP<STRING,DOUBLE>,
+error STRING
+)
+COMMENT 'R??sum??s d ex??cution JSON (un fichier par ex??cution du job Spark)'
+ROW FORMAT SERDE 'org.apache.hadoop.hive.serde2.JsonSerDe'
+STORED AS TEXTFILE
+LOCATION '/user/hadoop/datalake/audit/run_summary'
+No rows affected (0.071 seconds)
+0: jdbc:hive2://localhost:10000/default> 
+0: jdbc:hive2://localhost:10000/default> Closing: 0: jdbc:hive2://localhost:10000/default;auth=noSasl
 === 05_partitions.sql (db=dora_p08, base_path=/user/hadoop/datalake) ===
+Connecting to jdbc:hive2://localhost:10000/default;auth=noSasl
+Connected to: Apache Hive (version 4.0.1)
+Driver: Hive JDBC (version 4.0.1)
+Transaction isolation: TRANSACTION_REPEATABLE_READ
+0: jdbc:hive2://localhost:10000/default> -- =============================================================================
+0: jdbc:hive2://localhost:10000/default> -- Projet 08 - Hive : 05 - enregistrement des partitions pr??sentes sur HDFS
+0: jdbc:hive2://localhost:10000/default> -- MSCK REPAIR TABLE ... SYNC PARTITIONS lit les dossiers cle=valeur sous LOCATION :
+0: jdbc:hive2://localhost:10000/default> -- il ajoute au m??tastore les partitions nouvelles ET retire celles dont le dossier a
+0: jdbc:hive2://localhost:10000/default> -- disparu (jour relanc?? sans rejet ni incident). Sans SYNC, Hive ne fait qu'ajouter.
+0: jdbc:hive2://localhost:10000/default> -- ?? relancer apr??s chaque ex??cution Spark (rejouable : une partition connue n'est
+0: jdbc:hive2://localhost:10000/default> -- pas recr????e).
+0: jdbc:hive2://localhost:10000/default> -- =============================================================================
+0: jdbc:hive2://localhost:10000/default> USE ${hivevar:db};
+No rows affected (0.085 seconds)
+0: jdbc:hive2://localhost:10000/default> 
+0: jdbc:hive2://localhost:10000/default> MSCK REPAIR TABLE raw_application_logs SYNC PARTITIONS;
+No rows affected (0.222 seconds)
+0: jdbc:hive2://localhost:10000/default> MSCK REPAIR TABLE events_enriched SYNC PARTITIONS;
+No rows affected (0.175 seconds)
+0: jdbc:hive2://localhost:10000/default> MSCK REPAIR TABLE app_daily_metrics SYNC PARTITIONS;
+No rows affected (0.16 seconds)
+0: jdbc:hive2://localhost:10000/default> MSCK REPAIR TABLE team_daily_metrics SYNC PARTITIONS;
+No rows affected (0.163 seconds)
+0: jdbc:hive2://localhost:10000/default> MSCK REPAIR TABLE incidents SYNC PARTITIONS;
+No rows affected (0.236 seconds)
+0: jdbc:hive2://localhost:10000/default> MSCK REPAIR TABLE audit_rejects SYNC PARTITIONS;
+No rows affected (0.042 seconds)
+0: jdbc:hive2://localhost:10000/default> MSCK REPAIR TABLE audit_quality_daily SYNC PARTITIONS;
+No rows affected (0.227 seconds)
+0: jdbc:hive2://localhost:10000/default> 
+0: jdbc:hive2://localhost:10000/default> SHOW TABLES;
++-----------------------+
+|       tab_name        |
++-----------------------+
 | app_daily_metrics     |
 | audit_quality_daily   |
 | audit_rejects         |
@@ -21,18 +833,304 @@
 | ref_team_budgets      |
 | ref_teams             |
 | team_daily_metrics    |
-15 rows selected (0.042 seconds)
++-----------------------+
+15 rows selected (0.047 seconds)
+0: jdbc:hive2://localhost:10000/default> SHOW PARTITIONS raw_application_logs;
++----------------------------+
+|         partition          |
++----------------------------+
 | year=2025/month=12/day=01  |
+| year=2025/month=12/day=02  |
+| year=2025/month=12/day=03  |
+| year=2025/month=12/day=04  |
+| year=2025/month=12/day=05  |
+| year=2025/month=12/day=06  |
+| year=2025/month=12/day=07  |
+| year=2025/month=12/day=08  |
+| year=2025/month=12/day=09  |
+| year=2025/month=12/day=10  |
+| year=2025/month=12/day=11  |
+| year=2025/month=12/day=12  |
+| year=2025/month=12/day=13  |
+| year=2025/month=12/day=14  |
+| year=2025/month=12/day=15  |
+| year=2025/month=12/day=16  |
+| year=2025/month=12/day=17  |
+| year=2025/month=12/day=18  |
+| year=2025/month=12/day=19  |
+| year=2025/month=12/day=20  |
+| year=2025/month=12/day=21  |
+| year=2025/month=12/day=22  |
+| year=2025/month=12/day=23  |
+| year=2025/month=12/day=24  |
+| year=2025/month=12/day=25  |
+| year=2025/month=12/day=26  |
+| year=2025/month=12/day=27  |
+| year=2025/month=12/day=28  |
+| year=2025/month=12/day=29  |
+| year=2025/month=12/day=30  |
+| year=2025/month=12/day=31  |
+| year=2026/month=01/day=01  |
+| year=2026/month=01/day=02  |
+| year=2026/month=01/day=03  |
+| year=2026/month=01/day=04  |
+| year=2026/month=01/day=05  |
+| year=2026/month=01/day=06  |
+| year=2026/month=01/day=07  |
+| year=2026/month=01/day=08  |
+| year=2026/month=01/day=09  |
+| year=2026/month=01/day=10  |
+| year=2026/month=01/day=11  |
+| year=2026/month=01/day=12  |
+| year=2026/month=01/day=13  |
+| year=2026/month=01/day=14  |
+| year=2026/month=01/day=15  |
+| year=2026/month=01/day=16  |
+| year=2026/month=01/day=17  |
+| year=2026/month=01/day=18  |
+| year=2026/month=01/day=19  |
+| year=2026/month=01/day=20  |
+| year=2026/month=01/day=21  |
+| year=2026/month=01/day=22  |
+| year=2026/month=01/day=23  |
+| year=2026/month=01/day=24  |
+| year=2026/month=01/day=25  |
+| year=2026/month=01/day=26  |
+| year=2026/month=01/day=27  |
+| year=2026/month=01/day=28  |
+| year=2026/month=01/day=29  |
+| year=2026/month=01/day=30  |
+| year=2026/month=01/day=31  |
+| year=2026/month=02/day=01  |
+| year=2026/month=02/day=02  |
+| year=2026/month=02/day=03  |
+| year=2026/month=02/day=04  |
+| year=2026/month=02/day=05  |
+| year=2026/month=02/day=06  |
+| year=2026/month=02/day=07  |
+| year=2026/month=02/day=08  |
+| year=2026/month=02/day=09  |
+| year=2026/month=02/day=10  |
+| year=2026/month=02/day=11  |
+| year=2026/month=02/day=12  |
+| year=2026/month=02/day=13  |
+| year=2026/month=02/day=14  |
+| year=2026/month=02/day=15  |
+| year=2026/month=02/day=16  |
+| year=2026/month=02/day=17  |
+| year=2026/month=02/day=18  |
+| year=2026/month=02/day=19  |
+| year=2026/month=02/day=20  |
+| year=2026/month=02/day=21  |
+| year=2026/month=02/day=22  |
+| year=2026/month=02/day=23  |
+| year=2026/month=02/day=24  |
+| year=2026/month=02/day=25  |
+| year=2026/month=02/day=26  |
+| year=2026/month=02/day=27  |
 | year=2026/month=02/day=28  |
-90 rows selected (0.031 seconds)
++----------------------------+
+90 rows selected (0.046 seconds)
+0: jdbc:hive2://localhost:10000/default> SHOW PARTITIONS events_enriched;
++------------------------+
+|       partition        |
++------------------------+
 | event_date=2025-12-01  |
+| event_date=2025-12-02  |
+| event_date=2025-12-03  |
+| event_date=2025-12-04  |
+| event_date=2025-12-05  |
+| event_date=2025-12-06  |
+| event_date=2025-12-07  |
+| event_date=2025-12-08  |
+| event_date=2025-12-09  |
+| event_date=2025-12-10  |
+| event_date=2025-12-11  |
+| event_date=2025-12-12  |
+| event_date=2025-12-13  |
+| event_date=2025-12-14  |
+| event_date=2025-12-15  |
+| event_date=2025-12-16  |
+| event_date=2025-12-17  |
+| event_date=2025-12-18  |
+| event_date=2025-12-19  |
+| event_date=2025-12-20  |
+| event_date=2025-12-21  |
+| event_date=2025-12-22  |
+| event_date=2025-12-23  |
+| event_date=2025-12-24  |
+| event_date=2025-12-25  |
+| event_date=2025-12-26  |
+| event_date=2025-12-27  |
+| event_date=2025-12-28  |
+| event_date=2025-12-29  |
+| event_date=2025-12-30  |
+| event_date=2025-12-31  |
+| event_date=2026-01-01  |
+| event_date=2026-01-02  |
+| event_date=2026-01-03  |
+| event_date=2026-01-04  |
+| event_date=2026-01-05  |
+| event_date=2026-01-06  |
+| event_date=2026-01-07  |
+| event_date=2026-01-08  |
+| event_date=2026-01-09  |
+| event_date=2026-01-10  |
+| event_date=2026-01-11  |
+| event_date=2026-01-12  |
+| event_date=2026-01-13  |
+| event_date=2026-01-14  |
+| event_date=2026-01-15  |
+| event_date=2026-01-16  |
+| event_date=2026-01-17  |
+| event_date=2026-01-18  |
+| event_date=2026-01-19  |
+| event_date=2026-01-20  |
+| event_date=2026-01-21  |
+| event_date=2026-01-22  |
+| event_date=2026-01-23  |
+| event_date=2026-01-24  |
+| event_date=2026-01-25  |
+| event_date=2026-01-26  |
+| event_date=2026-01-27  |
+| event_date=2026-01-28  |
+| event_date=2026-01-29  |
+| event_date=2026-01-30  |
+| event_date=2026-01-31  |
+| event_date=2026-02-01  |
+| event_date=2026-02-02  |
+| event_date=2026-02-03  |
+| event_date=2026-02-04  |
+| event_date=2026-02-05  |
+| event_date=2026-02-06  |
+| event_date=2026-02-07  |
+| event_date=2026-02-08  |
+| event_date=2026-02-09  |
+| event_date=2026-02-10  |
+| event_date=2026-02-11  |
+| event_date=2026-02-12  |
+| event_date=2026-02-13  |
+| event_date=2026-02-14  |
+| event_date=2026-02-15  |
+| event_date=2026-02-16  |
+| event_date=2026-02-17  |
+| event_date=2026-02-18  |
+| event_date=2026-02-19  |
+| event_date=2026-02-20  |
+| event_date=2026-02-21  |
+| event_date=2026-02-22  |
+| event_date=2026-02-23  |
+| event_date=2026-02-24  |
+| event_date=2026-02-25  |
+| event_date=2026-02-26  |
+| event_date=2026-02-27  |
 | event_date=2026-02-28  |
-90 rows selected (0.036 seconds)
++------------------------+
+90 rows selected (0.064 seconds)
+0: jdbc:hive2://localhost:10000/default> SHOW PARTITIONS incidents;
++------------------------+
+|       partition        |
++------------------------+
 | event_date=2025-12-01  |
+| event_date=2025-12-02  |
+| event_date=2025-12-03  |
+| event_date=2025-12-04  |
+| event_date=2025-12-05  |
+| event_date=2025-12-06  |
+| event_date=2025-12-07  |
+| event_date=2025-12-08  |
+| event_date=2025-12-09  |
+| event_date=2025-12-10  |
+| event_date=2025-12-11  |
+| event_date=2025-12-12  |
+| event_date=2025-12-13  |
+| event_date=2025-12-14  |
+| event_date=2025-12-15  |
+| event_date=2025-12-16  |
+| event_date=2025-12-17  |
+| event_date=2025-12-18  |
+| event_date=2025-12-19  |
+| event_date=2025-12-20  |
+| event_date=2025-12-21  |
+| event_date=2025-12-22  |
+| event_date=2025-12-23  |
+| event_date=2025-12-24  |
+| event_date=2025-12-25  |
+| event_date=2025-12-26  |
+| event_date=2025-12-27  |
+| event_date=2025-12-28  |
+| event_date=2025-12-29  |
+| event_date=2025-12-30  |
+| event_date=2025-12-31  |
+| event_date=2026-01-01  |
+| event_date=2026-01-02  |
+| event_date=2026-01-03  |
+| event_date=2026-01-04  |
+| event_date=2026-01-05  |
+| event_date=2026-01-06  |
+| event_date=2026-01-07  |
+| event_date=2026-01-08  |
+| event_date=2026-01-09  |
+| event_date=2026-01-10  |
+| event_date=2026-01-11  |
+| event_date=2026-01-12  |
+| event_date=2026-01-13  |
+| event_date=2026-01-14  |
+| event_date=2026-01-15  |
+| event_date=2026-01-16  |
+| event_date=2026-01-17  |
+| event_date=2026-01-18  |
+| event_date=2026-01-19  |
+| event_date=2026-01-20  |
+| event_date=2026-01-21  |
+| event_date=2026-01-22  |
+| event_date=2026-01-23  |
+| event_date=2026-01-24  |
+| event_date=2026-01-25  |
+| event_date=2026-01-26  |
+| event_date=2026-01-27  |
+| event_date=2026-01-28  |
+| event_date=2026-01-29  |
+| event_date=2026-01-30  |
+| event_date=2026-01-31  |
+| event_date=2026-02-01  |
+| event_date=2026-02-02  |
+| event_date=2026-02-03  |
+| event_date=2026-02-04  |
+| event_date=2026-02-05  |
+| event_date=2026-02-06  |
+| event_date=2026-02-07  |
+| event_date=2026-02-08  |
+| event_date=2026-02-09  |
+| event_date=2026-02-10  |
+| event_date=2026-02-11  |
+| event_date=2026-02-12  |
+| event_date=2026-02-13  |
+| event_date=2026-02-14  |
+| event_date=2026-02-15  |
+| event_date=2026-02-16  |
+| event_date=2026-02-17  |
+| event_date=2026-02-18  |
+| event_date=2026-02-19  |
+| event_date=2026-02-20  |
+| event_date=2026-02-21  |
+| event_date=2026-02-22  |
+| event_date=2026-02-23  |
+| event_date=2026-02-24  |
+| event_date=2026-02-25  |
+| event_date=2026-02-26  |
+| event_date=2026-02-27  |
 | event_date=2026-02-28  |
-90 rows selected (0.031 seconds)
++------------------------+
+90 rows selected (0.039 seconds)
+0: jdbc:hive2://localhost:10000/default> SHOW PARTITIONS audit_rejects;
++------------+
 | partition  |
-No rows selected (0.027 seconds)
++------------+
++------------+
+No rows selected (0.058 seconds)
+0: jdbc:hive2://localhost:10000/default> 
+0: jdbc:hive2://localhost:10000/default> Closing: 0: jdbc:hive2://localhost:10000/default;auth=noSasl
 === Contrôle : partitions Hive = dossiers HDFS ? ===
 raw_application_logs   HDFS=90   Hive=90   OK
 events_enriched        HDFS=90   Hive=90   OK
@@ -41,7 +1139,4 @@ team_daily_metrics     HDFS=90   Hive=90   OK
 incidents              HDFS=90   Hive=90   OK
 audit_rejects          HDFS=0    Hive=0    OK
 audit_quality_daily    HDFS=90   Hive=90   OK
-
-real	0m46.276s
-user	1m45.770s
-sys	0m17.061s
+---------------- 3/7 Hive (base) : OK en 62 s
