@@ -33,12 +33,14 @@ for f in "$PROJECT_DIR"/hive/0[0-5]_*.sql; do
 done
 
 echo "=== Contrôle : partitions Hive = dossiers HDFS ? ==="
+ECARTS=0
 check() {  # table  chemin  profondeur
   local hdfs_n hive_n
   hdfs_n=$(hdfs dfs -ls -d "$2"$3 2>/dev/null | grep -c "^d" || true)
   hive_n=$("$BEELINE" -u "$HIVE_URL" -n "$(whoami)" --silent=true --showHeader=false \
            --outputformat=tsv2 -e "SHOW PARTITIONS $DB.$1" 2>/dev/null | grep -c "=" || true)
-  printf "%-22s HDFS=%-4s Hive=%-4s %s\n" "$1" "$hdfs_n" "$hive_n" "$([ "$hdfs_n" = "$hive_n" ] && echo OK || echo ECART)"
+  if [ "$hdfs_n" = "$hive_n" ]; then status=OK; else status=ECART; ECARTS=$((ECARTS + 1)); fi
+  printf "%-22s HDFS=%-4s Hive=%-4s %s\n" "$1" "$hdfs_n" "$hive_n" "$status"
 }
 check raw_application_logs "$BASE_PATH/raw/application_logs" "/year=*/month=*/day=*"
 check events_enriched      "$BASE_PATH/processed/events_enriched" "/event_date=*"
@@ -47,3 +49,9 @@ check team_daily_metrics   "$BASE_PATH/processed/team_daily_metrics" "/event_dat
 check incidents            "$BASE_PATH/processed/incidents" "/event_date=*"
 check audit_rejects        "$BASE_PATH/audit/rejects" "/event_date=*"
 check audit_quality_daily  "$BASE_PATH/audit/quality_daily" "/event_date=*"
+
+# Un écart arrête la chaîne (run_all.sh) : la base Hive ne reflète pas HDFS.
+if [ "$ECARTS" -gt 0 ]; then
+  echo "ERREUR : $ECARTS table(s) avec des partitions Hive différentes des dossiers HDFS" >&2
+  exit 1
+fi

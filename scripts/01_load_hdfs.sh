@@ -118,7 +118,8 @@ hdfs dfs -ls "$BASE"
 echo
 hdfs dfs -du -s -h "$BASE"/raw "$BASE"/reference "$BASE"/processed "$BASE"/audit
 echo
-hdfs dfs -ls "$BASE/raw/application_logs/year=2026/month=02" | tail -n 3
+# 3 dernières partitions chargées (quelle que soit la période du jeu fourni)
+hdfs dfs -ls -d "$BASE/raw/application_logs/year=*/month=*/day=*" | tail -n 3
 echo
 hdfs fsck "$BASE/raw" 2>/dev/null | grep -E "Status|Total size|Total files|Total blocks|Minimally replicated|Corrupt blocks" | head -n 6
 echo
