@@ -32,7 +32,8 @@ cd "$PROJECT_DIR/spark"
 rm -f dora_pipeline.zip
 (cd src && python3 -m zipfile -c ../dora_pipeline.zip dora_pipeline/)
 spark-submit --master yarn --deploy-mode client \
-  --num-executors 1 --executor-cores 1 --executor-memory 640m --driver-memory 1g \
+  --num-executors "${NUM_EXECUTORS:-1}" --executor-cores "${EXECUTOR_CORES:-1}" \
+  --executor-memory "${EXECUTOR_MEMORY:-640m}" --driver-memory 1g \
   --py-files dora_pipeline.zip jobs/hbase_export_job.py \
   --base-path "$BASE_PATH" --days "$HBASE_DAYS" 2>&1 | grep -E "^(===|incidents|app_events|request_index)"
 
