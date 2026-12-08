@@ -1,0 +1,25 @@
+# Phase 4 - volumes HBase (après flush, HFiles Snappy) et export TSV, contrôle de raw/, régions de app_events, YARN (8 décembre 2026, après allègement de request_index)
+11.9 M   11.9 M   /hbase/data/dora_p08/app_events
+125.0 K  125.0 K  /hbase/data/dora_p08/incidents
+6.0 M    6.0 M    /hbase/data/dora_p08/request_index
+21.6 M   21.6 M   /user/hadoop/datalake/processed/hbase_export/app_events
+156.0 K  156.0 K  /user/hadoop/datalake/processed/hbase_export/incidents
+11.3 M   11.3 M   /user/hadoop/datalake/processed/hbase_export/request_index
+          97           90          306867228 /user/hadoop/datalake/raw
+Difference between snapshot chargement_initial and current directory under directory /user/hadoop/datalake/raw:
+
+hbase:001:0> list_regions "dora_p08:app_events"
+ localhost,16020,1796755796738 |                 dora_p08:app_events,,1796757166397.72cca7b6de71ebb50bae2fae240e5a39. |                  |   billing-worker |     1 | 11766 |        1.0 |
+ localhost,16020,1796755796738 |   dora_p08:app_events,billing-worker,1796757166398.c56eb1ca8991a6d14fd2b99a19bb8b0c. |   billing-worker |         crm-sync |     1 | 11378 |        1.0 |
+ localhost,16020,1796755796738 |         dora_p08:app_events,crm-sync,1796757166398.c1bb335d52829bc5c137d08b89f147a1. |         crm-sync |  datalake-ingest |     1 | 11712 |        1.0 |
+ localhost,16020,1796755796738 |  dora_p08:app_events,datalake-ingest,1796757166398.f59821261846230659e16e68b6759357. |  datalake-ingest |   fraud-detector |     1 | 11578 |        1.0 |
+ localhost,16020,1796755796738 |   dora_p08:app_events,fraud-detector,1796757166398.cf70864c26977db822d438db7eddade1. |   fraud-detector |  identity-portal |     1 | 11750 |        1.0 |
+ localhost,16020,1796755796738 |  dora_p08:app_events,identity-portal,1796757166398.060eb6556477d9a5de8d223e92ee1165. |  identity-portal |      metrics-api |     1 | 11504 |        1.0 |
+ localhost,16020,1796755796738 |      dora_p08:app_events,metrics-api,1796757166398.daa65be800b3ddc78fa0c72bd604da8a. |      metrics-api |   mobile-backend |     1 | 11506 |        1.0 |
+ localhost,16020,1796755796738 |   dora_p08:app_events,mobile-backend,1796757166398.94f4665806f7bb16771892456a5bf6f6. |   mobile-backend | notification-api |     1 | 11884 |        1.0 |
+ localhost,16020,1796755796738 | dora_p08:app_events,notification-api,1796757166398.7086276187581b3b1cb10cef8c6264ce. | notification-api |      payment-api |     1 | 11750 |        1.0 |
+ localhost,16020,1796755796738 |      dora_p08:app_events,payment-api,1796757166398.8bed65b21204b4f2436c3d90ecfd0e8d. |      payment-api |      risk-engine |     1 | 11642 |        1.0 |
+ localhost,16020,1796755796738 |      dora_p08:app_events,risk-engine,1796757166398.47f02ece2769808c7c5d9cf703a1eefb. |      risk-engine |    ticketing-api |     1 | 11832 |        1.0 |
+ localhost,16020,1796755796738 |    dora_p08:app_events,ticketing-api,1796757166398.3fd19ad0dac9f6c2bb14db379c5fa21c. |    ticketing-api |                  |     1 | 11710 |        1.0 |
+ 12 rows
+Total number of applications (application-types: [], states: [SUBMITTED, ACCEPTED, RUNNING] and tags: []):0

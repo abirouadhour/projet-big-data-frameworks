@@ -1,0 +1,49 @@
+# =============================================================================
+# Projet 08 - HBase : 02 - les 5 cas d'accès du sujet (lecture seule)
+# Lancement : hbase shell -n hbase/02_access_examples.hbase
+#   (ou bash scripts/07_hbase_access.sh, qui range la trace dans results/phase4/)
+# Chaque accès est un get (1 ligne) ou un scan BORNÉ (préfixe, STARTROW/STOPROW,
+# LIMIT) : jamais de parcours complet de table. Le temps est donné par « Took ».
+# =============================================================================
+
+# Clé app_events : app_id # (99999999999999 - yyyyMMddHHmmss) # event_id
+# (horodatage inversé : l'événement le plus récent est la première ligne de l'appli).
+def rev_key(app, ts)
+  "#{app}##{format('%014d', 99999999999999 - ts.delete('^0-9').to_i)}"
+end
+
+puts "\n### Cas 1 - incident par identifiant (get sur la RowKey app_id#yyyyMMddHHmm)"
+get 'dora_p08:incidents', 'payment-api#202602201300'
+
+puts "\n### Cas 1 bis - tous les incidents d'une application (scan par préfixe)"
+scan 'dora_p08:incidents', { ROWPREFIXFILTER => 'payment-api#', COLUMNS => ['d:severity', 'd:detection_rule', 'd:start_ts'] }
+
+puts "\n### Cas 2 - dernier statut d'une application (préfixe + LIMIT 1 grâce à l'horodatage inversé)"
+scan 'dora_p08:app_events', { ROWPREFIXFILTER => 'payment-api#', LIMIT => 1,
+  COLUMNS => ['d:event_ts', 'd:status_code', 'd:severity', 'd:endpoint', 'd:response_time_ms'] }
+
+puts "\n### Cas 3 - événements d'une application sur une courte période (28/02 10:00 -> 10:10)"
+# Horodatage inversé : la borne de DÉBUT du scan est la fin de la période.
+scan 'dora_p08:app_events', { STARTROW => rev_key('payment-api', '2026-02-28 10:10:00'),
+  STOPROW => rev_key('payment-api', '2026-02-28 10:00:00') + '~',
+  COLUMNS => ['d:event_ts', 'd:status_code', 'd:response_time_ms', 'd:sla_breach'] }
+
+puts "\n### Cas 4 - recherche par request_id (index inversé, puis get sur la ligne pointée)"
+rid = 'req-20260228-00003773'
+get 'dora_p08:request_index', rid.reverse
+idx = get_table('dora_p08:request_index').table.get(
+  org.apache.hadoop.hbase.client.Get.new(rid.reverse.to_java_bytes))
+target = org.apache.hadoop.hbase.util.Bytes.toString(
+  idx.getValue('d'.to_java_bytes, 'app_events_key'.to_java_bytes))
+puts "=> ligne pointée dans app_events : #{target}"
+get 'dora_p08:app_events', target
+
+puts "\n### Cas 5 - SLA récents d'une application (préfixe + filtre sur d:sla_breach, 5 plus récents)"
+scan 'dora_p08:app_events', { ROWPREFIXFILTER => 'payment-api#', LIMIT => 5,
+  COLUMNS => ['d:event_ts', 'd:response_time_ms', 'd:sla_ms', 'd:sla_breach'],
+  FILTER => "SingleColumnValueFilter('d', 'sla_breach', =, 'binary:true', true, true)" }
+
+puts "\n### Lien vers HDFS / Hive : chaque ligne porte son chemin et sa partition"
+get 'dora_p08:app_events', target, { COLUMNS => ['d:hdfs_path', 'd:hive_partition'] }
+
+exit

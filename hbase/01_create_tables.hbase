@@ -1,0 +1,44 @@
+# =============================================================================
+# Projet 08 - HBase : 01 - namespace et tables (rejouable)
+# Lancement : hbase shell -n hbase/01_create_tables.hbase
+#
+# - namespace dora_p08, 3 tables, une seule famille courte « d » par table ;
+# - VERSIONS => 1 : on garde la dernière valeur (l'historique est dans HDFS/Hive) ;
+# - COMPRESSION => SNAPPY (testée avec CompressionTest), BLOOMFILTER ROW pour les get ;
+# - pré-découpage (SPLITS) : sur les noms d'application pour les clés qui
+#   commencent par app_id, sur le premier chiffre pour les request_id inversés ;
+# - PAS de TTL ici : le TTL compte depuis le chargement (timestamp de cellule), pas
+#   depuis la date de l'événement (février 2026) ; la fenêtre de 7 jours est gérée
+#   par scripts/06_load_hbase.sh (voir docs/04_hbase.md). Production :
+#     alter 'dora_p08:app_events',    { NAME => 'd', TTL => 604800 }
+#     alter 'dora_p08:request_index', { NAME => 'd', TTL => 604800 }
+# Rejouable : une table existante est vidée (truncate_preserve garde le
+# pré-découpage) au lieu d'être recréée.
+# =============================================================================
+
+APP_SPLITS = %w[billing-worker crm-sync datalake-ingest fraud-detector identity-portal
+                metrics-api mobile-backend notification-api payment-api risk-engine
+                ticketing-api]
+DIGIT_SPLITS = %w[1 2 3 4 5 6 7 8 9]
+FAMILY = { NAME => 'd', VERSIONS => 1, COMPRESSION => 'SNAPPY', BLOOMFILTER => 'ROW' }
+
+begin
+  create_namespace 'dora_p08'
+rescue StandardError, Java::JavaLang::Exception
+  puts "namespace dora_p08 déjà présent"
+end
+
+{ 'dora_p08:incidents'     => APP_SPLITS,
+  'dora_p08:app_events'    => APP_SPLITS,
+  'dora_p08:request_index' => DIGIT_SPLITS }.each do |table, splits|
+  if exists(table)
+    puts "#{table} existe : vidage (truncate_preserve, pré-découpage conservé)"
+    truncate_preserve table
+  else
+    create table, FAMILY.dup, SPLITS => splits   # dup : create vide le hash passé
+  end
+end
+
+list_namespace_tables 'dora_p08'
+describe 'dora_p08:app_events'
+exit
