@@ -1,4 +1,5 @@
 # Résultats de hive/queries/q2_applications_en_erreur.sql (tableaux, puis nombre de lignes et temps donnés par beeline)
+# Valeurs : jour 2026-01-15, semaine 2026-01-12..2026-01-18, mois 2026-01-01..2026-01-31, application payment-api, équipe team_payments
 +-------------------+------------+-------------+--------------+-----------+--------------+-----------+----------------+-----------------+----------------------+
 |      app_id       | criticite  | evenements  | erreurs_5xx  | taux_5xx  | erreurs_4xx  | taux_4xx  | dispo_min_pct  | objectif_dispo  | jours_sous_objectif  |
 +-------------------+------------+-------------+--------------+-----------+--------------+-----------+----------------+-----------------+----------------------+
@@ -15,7 +16,7 @@
 | mobile-backend    | high       | 75472       | 5813         | 0.077     | 9091         | 0.1205    | 89.94          | 99.0            | 90                   |
 | identity-portal   | medium     | 74847       | 5712         | 0.0763    | 9002         | 0.1203    | 90.45          | 99.0            | 90                   |
 +-------------------+------------+-------------+--------------+-----------+--------------+-----------+----------------+-----------------+----------------------+
-12 rows selected (6.636 seconds)
+12 rows selected (7.069 seconds)
 +-----------------+-------------------+--------------+
 |    e.app_id     |   e.error_code    | occurrences  |
 +-----------------+-------------------+--------------+
@@ -35,7 +36,7 @@
 | ticketing-api   | TIMEOUT           | 772          |
 | ticketing-api   | DEPENDENCY_DOWN   | 764          |
 +-----------------+-------------------+--------------+
-15 rows selected (16.628 seconds)
+15 rows selected (19.522 seconds)
 +-------------------+-----------+------------+----------------+
 |      app_id       | severity  | incidents  | duree_moy_min  |
 +-------------------+-----------+------------+----------------+
@@ -52,4 +53,4 @@
 | crm-sync          | P4        | 28         | 68.6           |
 | billing-worker    | P2        | 25         | 60.0           |
 +-------------------+-----------+------------+----------------+
-12 rows selected (6.634 seconds)
+12 rows selected (7.356 seconds)

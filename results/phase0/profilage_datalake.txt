@@ -1,4 +1,4 @@
-# Profilage syntaxique - 2026-12-07T22:20:40+01:00
+# Profilage syntaxique - 2026-12-08T20:22:23+00:00 - /home/hadoop/datalake
 files 90 rows 900000 ncols {30: 900000}
 rows/day min,max 10000 10000 rt range 5 9641
 dup event_id 0 dup request_id 0
