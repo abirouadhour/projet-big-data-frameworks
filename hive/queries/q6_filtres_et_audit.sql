@@ -2,25 +2,8 @@
 -- Q6 - Filtrer par application ou par équipe malgré une partition par jour seule,
 --      et contrôles d'audit interrogés directement dans Hive.
 -- =============================================================================
--- Les tables CSV (raw_*, ref_*) ont une ligne d'en-tête : avec le format d'entrée par
--- défaut (CombineHiveInputFormat, qui regroupe les fichiers), Hive 4 en MapReduce la
--- compte comme une donnée (10 001 lignes au lieu de 10 000 par jour, vérifié). Le
--- format HiveInputFormat respecte skip.header.line.count : on le fixe pour la session.
-SET hive.input.format=org.apache.hadoop.hive.ql.io.HiveInputFormat;
-SET hive.compute.query.using.stats=false;
--- Docker : YARN n'a que 2 Go, chaque tâche map attend son conteneur (~4 s) et
--- HiveInputFormat crée une tâche par fichier : 375 s pour un simple comptage sur
--- 90 fichiers. Le mode local exécute le MapReduce hors YARN quand l'entrée est
--- petite (18 s). Sur le cluster, retirer ces 4 lignes : YARN parallélise les tâches.
-SET hive.exec.mode.local.auto=true;
-SET hive.exec.mode.local.auto.inputbytes.max=1000000000;
-SET hive.exec.mode.local.auto.input.files.max=1000;
--- (le mode local exige au plus une tâche reduce)
-SET hive.exec.reducers.max=1;
--- Jointure classique plutôt que « map join » : dans le conteneur, la tâche locale
--- qui construit la table de hachage du map join échoue et Hive se rabat sur un
--- job YARN (485 s pour Q1). Les tables jointes font quelques Ko : sans impact.
-SET hive.auto.convert.join=false;
+-- Réglages de session : passés par scripts/05_hive_queries.sh (beeline -i), voir
+-- hive/queries/00_reglages_docker.sql et 00_reglages_cluster.sql.
 USE ${hivevar:db};
 
 -- Une application sur une semaine : la partition limite la lecture à 7 fichiers,
@@ -30,20 +13,21 @@ SELECT event_date, COUNT(*) AS evenements,
        SUM(IF(is_server_error, 1, 0)) AS erreurs_5xx,
        ROUND(AVG(response_time_ms))  AS temps_moyen_ms
 FROM events_enriched
-WHERE event_date BETWEEN '2026-01-12' AND '2026-01-18'
-  AND app_id = 'payment-api'
+WHERE event_date BETWEEN '${hivevar:week_start}' AND '${hivevar:week_end}'
+  AND app_id = '${hivevar:demo_app}'
 GROUP BY event_date
 ORDER BY event_date;
 
 -- Une équipe sur la même semaine (team_id est une colonne des événements enrichis)
 SELECT app_id, COUNT(*) AS evenements, SUM(IF(is_sla_breach, 1, 0)) AS depassements_sla
 FROM events_enriched
-WHERE event_date BETWEEN '2026-01-12' AND '2026-01-18'
-  AND team_id = 'team_payments'
+WHERE event_date BETWEEN '${hivevar:week_start}' AND '${hivevar:week_end}'
+  AND team_id = '${hivevar:demo_team}'
 GROUP BY app_id;
 
 -- Contrôle d'audit deployed_at > event_ts, recalculé dans Hive sur la zone RAW
--- (indépendant de Spark) : doit redonner 428 554 événements (47,6 %).
+-- (indépendant de Spark) : doit redonner le même total que le warning Spark
+-- warn_event_before_deploy (428 554, soit 47,6 %, sur le jeu Docker).
 SELECT CONCAT(l.year, '-', l.month) AS mois,
        SUM(IF(d.deployed_at > CAST(REGEXP_REPLACE(l.event_ts, 'T', ' ') AS TIMESTAMP), 1, 0)) AS evts_avant_deploiement,
        COUNT(*) AS evts,
@@ -74,5 +58,5 @@ ORDER BY run_id;
 -- Lien vers le détail : un incident pointe vers sa partition d'événements
 SELECT incident_id, severity, start_ts, duration_minutes, detection_rule, hive_partition, hdfs_path
 FROM incidents
-WHERE event_date = '2026-01-15'
+WHERE event_date = '${hivevar:demo_date}'
 ORDER BY start_ts;
