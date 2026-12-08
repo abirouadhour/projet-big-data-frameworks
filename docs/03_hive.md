@@ -4,19 +4,20 @@
 
 ```bash
 # dans le conteneur, utilisateur hadoop
-bash scripts/04_create_hive.sh          # base dora_p08 + 15 tables externes + partitions (~45 s)
-bash scripts/05_hive_queries.sh         # 6 fichiers de requêtes -> results/phase3/q*.txt (~2 min 30)
+bash scripts/04_create_hive.sh          # base dora_p08 + 15 tables externes + partitions (~50 s)
+bash scripts/05_hive_queries.sh         # 6 fichiers de requêtes -> results/phase3/q*.txt (~3 min)
 
 # même script, autre Data Lake : le jeu de test qualité (rejets visibles dans Hive)
 DB=dora_p08_test BASE_PATH=/user/hadoop/datalake_test_qualite bash scripts/04_create_hive.sh
 
-# cluster : seule l'URL JDBC et la racine HDFS changent
-HIVE_URL='jdbc:hive2://<serveur>:10000/default' BASE_PATH=/user/<compte>/datalake bash scripts/04_create_hive.sh
+# cluster : URL JDBC, base dédiée au compte et réglages Hive du cluster (voir README)
+HIVE_URL='jdbc:hive2://<serveur>:10000/default' DB=p08_<compte> bash scripts/04_create_hive.sh
+HIVE_URL='jdbc:hive2://<serveur>:10000/default' DB=p08_<compte> HIVE_SETTINGS=hive/queries/00_reglages_cluster.sql bash scripts/05_hive_queries.sh
 ```
 
 `04_create_hive.sh` exécute dans l'ordre les scripts de `hive/`, avec beeline et deux variables
 (`--hivevar db=...`, `--hivevar base_path=...`), puis compare le nombre de partitions connues de
-Hive au nombre de dossiers présents sur HDFS :
+Hive au nombre de dossiers présents sur HDFS. Un écart arrête le script (code retour 1), donc aussi `run_all.sh` :
 
 | Script | Contenu |
 |---|---|
@@ -25,7 +26,7 @@ Hive au nombre de dossiers présents sur HDFS :
 | `hive/02_reference.sql` | les 6 référentiels `ref_*` (CSV, non partitionnés) |
 | `hive/03_processed.sql` | `events_enriched`, `app_daily_metrics`, `team_daily_metrics`, `incidents` (Parquet, partition `event_date`), `dora_metrics` |
 | `hive/04_audit.sql` | `audit_rejects`, `audit_quality_daily` (Parquet, `event_date`), `audit_run_summary` (JSON) |
-| `hive/05_partitions.sql` | `MSCK REPAIR TABLE` sur les 7 tables partitionnées, `SHOW TABLES`, `SHOW PARTITIONS` |
+| `hive/05_partitions.sql` | `MSCK REPAIR TABLE … SYNC PARTITIONS` sur les 7 tables partitionnées (ajoute les nouveaux dossiers, retire les disparus), `SHOW TABLES`, `SHOW PARTITIONS` |
 
 **Rejouable, vérifié** : le script a été lancé deux fois de suite sur la même base, avec le même
 résultat (90 partitions sur chaque table, contrôle `OK`). Toutes les tables sont `EXTERNAL` :
@@ -67,8 +68,10 @@ par jour. »*
 ## 3. Partitions : MSCK REPAIR et SHOW PARTITIONS
 
 Créer une table externe partitionnée ne suffit pas : le métastore ne connaît encore aucune
-partition, et une requête renverrait 0 ligne. `MSCK REPAIR TABLE` parcourt les dossiers `cle=valeur`
-sous `LOCATION` et enregistre ceux qui manquent. Trace (`results/phase3/creation_base_hive.log`) :
+partition, et une requête renverrait 0 ligne. `MSCK REPAIR TABLE … SYNC PARTITIONS` parcourt les dossiers `cle=valeur`
+sous `LOCATION`, enregistre ceux qui manquent et retire du métastore les partitions dont le dossier
+a disparu (jour relancé qui n'a plus de rejet ni d'incident : voir `02_spark.md`, « Rejouabilité »).
+Trace (`results/phase3/creation_base_hive.log`) :
 
 ```text
 === Contrôle : partitions Hive = dossiers HDFS ? ===
@@ -159,7 +162,12 @@ Contrôles d'audit, refaits dans Hive :
 
 ## 7. Pièges rencontrés dans le conteneur (et réglages des scripts de requêtes)
 
-Chaque fichier `hive/queries/q*.sql` commence par quelques `SET`, commentés dans le fichier :
+Ces réglages de session sont regroupés dans **`hive/queries/00_reglages_docker.sql`**, chargé par
+`scripts/05_hive_queries.sh` avant chaque requête (`beeline -i`). Sur le cluster, on passe
+`HIVE_SETTINGS=hive/queries/00_reglages_cluster.sql`, qui ne garde que le réglage lié aux CSV : les
+fichiers de requêtes ne changent pas. Les jours, l'application et l'équipe des requêtes filtrées
+(Q3, Q5, Q6) sont des variables (`DEMO_DATE`, `DEMO_APP`, `DEMO_TEAM`) dont les valeurs par défaut
+sont lues dans les données (jour du milieu des partitions, `payment-api` et son équipe).
 
 | Problème constaté | Cause | Réglage | Sur le cluster |
 |---|---|---|---|
@@ -170,7 +178,7 @@ Chaque fichier `hive/queries/q*.sql` commence par quelques `SET`, commentés dan
 Total des 6 fichiers de requêtes : **7 min 10 → 2 min 33** après ces réglages, résultats identiques.
 
 *Oral : « On a vérifié les comptes ligne à ligne : c'est comme ça qu'on a vu que Hive comptait
-l'en-tête du CSV. Le correctif est un réglage de session, documenté dans chaque script. »*
+l'en-tête du CSV. Le correctif est un réglage de session, isolé dans un fichier de réglages par environnement. »*
 
 ## 8. Limites
 

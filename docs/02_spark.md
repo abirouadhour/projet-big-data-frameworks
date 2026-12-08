@@ -22,7 +22,7 @@ bash scripts/02_run_spark.sh --process-date 2026-01-15                          
 bash scripts/02_run_spark.sh --start-date 2025-12-01 --end-date 2026-02-28      # plage
 ```
 
-Options : `--output-format parquet|orc`, `--shuffle-partitions`, seuils d'incidents
+Options : `--hive-db` (base Hive citée dans la colonne `hive_partition`, passée par la variable `DB`), `--shuffle-partitions`, seuils d'incidents
 (`--incident-window-minutes`, `--incident-min-events`, `--incident-error-rate`, `--incident-sla-rate`).
 
 ## 2. Sorties produites (exécution des 90 jours)
@@ -60,15 +60,17 @@ Zone `raw/` vérifiée intacte après exécution : 90 fichiers, 306 867 228 octe
 - Partition `event_date` seule. Mesure réelle : **~0,9 Mo de Parquet par jour** pour `events_enriched` (59 colonnes, contre 30 dans le CSV de 3,4 Mo). Partitionner aussi par application donnerait ~75 Ko par fichier et 1 080 fichiers.
 - `repartition("event_date")` avant `partitionBy` : chaque jour est écrit par une seule tâche, donc un seul fichier ; tri par `app_id` puis horodatage dans chaque fichier, pour que les statistiques min/max de Parquet permettent de sauter les groupes de lignes des autres applications.
 - `spark.sql.shuffle.partitions=8` (200 par défaut) : adapté à 900 000 lignes et à un seul exécuteur.
-- Limite assumée : les tables agrégées font ~9 Ko par jour. Le grain de partition doit rester le jour, parce que le traitement est rejouable jour par jour (une partition mensuelle serait écrasée par le traitement d'un seul jour). À grande échelle, un compactage mensuel périodique réglerait ce point.
+- **Petites tables (choix assumé et mesuré)** : `app_daily_metrics` (~9 Ko par jour), `team_daily_metrics` (~6 Ko), `incidents` (466 lignes, ~9 Ko par jour) et `audit/quality_daily` (~3 Ko) ont aussi 1 fichier par jour, soit 90 fichiers chacune (`results/phase2/fichiers_par_partition.txt`). Ce sont de petits fichiers au sens HDFS, mais leur nombre est **borné par le nombre de jours, pas par le volume** : 90 fichiers par table, quel que soit le nombre d'événements. On les garde au grain du jour pour trois raisons : le traitement est rejouable jour par jour (une partition mensuelle serait réécrite entière pour un seul jour relancé) ; les tables Hive filtrent par `event_date` comme `events_enriched` ; et 4 × 90 fichiers restent négligeables pour le NameNode. Au-delà de quelques années d'historique, un compactage périodique (un fichier par mois pour les jours clos) réglerait ce point sans changer le modèle.
+- *Oral : « Pour les petites tables, on accepte un fichier de quelques Ko par jour : leur nombre suit le nombre de jours, pas le volume, et c'est ce qui permet de rejouer un jour. »*
 - *Oral : « Un fichier par jour et par table : c'est le grain du traitement. Le tri par application à l'intérieur remplace une sous-partition qui aurait créé des fichiers minuscules. »*
 
 ### Rejouabilité
 - `spark.sql.sources.partitionOverwriteMode=dynamic` : relancer une date ne remplace que la partition de cette date. Vérifié : le test sur 3 jours a été lancé deux fois, puis la plage de 90 jours a réécrit les mêmes partitions ; on a toujours 1 fichier par partition.
-- *Oral : « On peut relancer n'importe quel jour sans doublon ni suppression des autres jours. »*
+- Rejeu **exact** : avant d'écrire, le job supprime les dossiers `event_date=` des jours traités dans chaque sortie partitionnée (`io.delete_partitions`), puis écrit ce qu'il a calculé. Sans cela, un jour qui avait des rejets ou des incidents et n'en a plus garderait son ancienne partition, puisque l'écriture dynamique ne touche que les partitions présentes dans le résultat. Côté Hive, `MSCK REPAIR TABLE … SYNC PARTITIONS` retire alors la partition disparue. Vérifié le 8 décembre : une partition de rejets plantée dans `audit/rejects/event_date=2026-02-28` a disparu après le rejeu du 28 février, et Hive est repassé de 1 à 0 partition (`audit_rejects HDFS=0 Hive=0 OK`).
+- *Oral : « Relancer un jour remplace exactement ce jour, rejets et incidents compris, sans doublon ni effet sur les autres jours. »*
 
 ### Format
-- Parquet compressé Snappy (ORC disponible par option) : lecture des seules colonnes utiles, compression ×3,75 malgré deux fois plus de colonnes, lu directement par Hive.
+- Parquet compressé Snappy, seul format (les tables Hive sont déclarées `STORED AS PARQUET`) : lecture des seules colonnes utiles, compression ×3,75 malgré deux fois plus de colonnes, lu directement par Hive.
 
 ### Jointures
 - Les 6 référentiels font moins de 4 Ko : jointures `broadcast`, sans shuffle des 900 000 événements. Jointure services sur (`app_id`, `endpoint`), déploiements sur `deployment_id`, budgets sur `team_id` (budget 2026 appliqué à toute la période, seul exercice fourni).
