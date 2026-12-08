@@ -20,6 +20,10 @@ Date : 7 décembre 2026. Statut : **validé par abir le 7 décembre 2026**, avec
 
 ## 2. Ce que contient vraiment le datalake
 
+Constats produits par `scripts/phase0/profile_datalake.py` (Python standard, lecture directe des
+CSV, avant toute conception), trace `results/phase0/profilage_datalake.txt`. Relancer dans le
+conteneur : `python3 scripts/phase0/profile_datalake.py /home/hadoop/datalake`.
+
 - 90 fichiers CSV (1er déc. 2025 → 28 fév. 2026), **10 000 lignes par jour, 900 000 au total**, 293 Mo, 30 colonnes, en-tête identique partout.
 - 6 référentiels minuscules (< 4 Ko) : 12 applications, 6 équipes, 6 budgets (2026), 12 services, 12 SLA, 48 déploiements.
 - **Qualité syntaxique parfaite** : 0 ligne mal formée, 0 vide sur les champs obligatoires, 0 doublon d'`event_id` ou de `request_id`, `event_date` = dossier de partition, `event_ts` cohérent avec `event_hour`.
@@ -61,7 +65,7 @@ Un commit lisible par phase, poussé seulement après ton accord.
 
 ### 4.2 Spark – structure et lecture
 - Package `dora_pipeline` zippé + `spark-submit --master yarn --py-files`, modules `schemas`, `io`, `quality`, `transforms`, `metrics`, `incidents`, `audit`, comme au TP 05.
-- Paramètres : `--base-path`, `--process-date` **ou** `--start-date/--end-date`, `--output-format parquet|orc`.
+- Paramètres : `--base-path`, `--process-date` **ou** `--start-date/--end-date` (mis en œuvre : ajout de `--hive-db` ; format de sortie fixé à Parquet, voir plus bas).
 - **Schéma explicite (StructType)** pour les logs et les 6 référentiels, `mode=PERMISSIVE` + colonne `_corrupt_record` ; `event_ts` lu en chaîne puis converti avec `to_timestamp` pour détecter un format faux au lieu de le perdre.
   *« On n'utilise jamais inferSchema : c'est une lecture de plus, et un type deviné change d'un fichier à l'autre ; avec un StructType le contrat de données est écrit dans le code. »*
 - On ne lit que les dossiers des dates demandées (liste de chemins + `basePath`) : **élagage de partitions dès la lecture**.
@@ -92,9 +96,9 @@ Un commit lisible par phase, poussé seulement après ton accord.
   - pour les équipes, la table agrégée `team_daily_metrics` (6 lignes par jour) répond directement, sans relire les événements ;
   - démonstration prévue : `EXPLAIN` + compteurs de lecture d'une requête date + application, comparés à la même requête sans filtre de date.
   *« La partition sert au filtre principal, la date ; le tri et les statistiques Parquet servent au filtre secondaire, l'application ; les agrégats servent l'équipe. »*
-- **Parquet Snappy** (ORC reste disponible par option).
+- **Parquet Snappy** (mis en œuvre : seul format, car les tables Hive sont déclarées `STORED AS PARQUET` ; une option ORC aurait cassé le modèle Hive).
   *« Format colonne compressé : Hive et Spark ne lisent que les colonnes demandées ; Parquet est le format natif de Spark. »*
-- **Nombre de fichiers maîtrisé** : `repartition("event_date")` avant `partitionBy` → 1 fichier par jour ; `spark.sql.shuffle.partitions=16` au lieu de 200.
+- **Nombre de fichiers maîtrisé** : `repartition("event_date")` avant `partitionBy` → 1 fichier par jour ; `spark.sql.shuffle.partitions` réduit au lieu de 200 (mis en œuvre : 8, adapté à l'unique exécuteur Docker ; option `--shuffle-partitions`).
 - **Rejouable** : `partitionOverwriteMode=dynamic` → relancer un jour ne réécrit que ce jour.
 - **Jointures en broadcast** des référentiels (quelques Ko) : aucun shuffle des 900 000 lignes.
 
@@ -114,7 +118,7 @@ Un commit lisible par phase, poussé seulement après ton accord.
 ### 4.6 Hive
 - Base dédiée `dora_p08`, **uniquement des tables externes** : un `DROP TABLE` n'efface jamais les données HDFS.
 - `raw_application_logs` : CSV texte, `skip.header.line.count=1`, colonnes typées, **partitionnée par `year/month/day` exactement comme les dossiers fournis** (preuve de la correspondance partitions Hive / dossiers HDFS) ; 6 tables `ref_*` ; tables Parquet sur `processed/` et `audit/`, **partitionnées par `event_date`** seulement.
-- Scripts **rejouables** numérotés (`00_database.sql`, `01_raw.sql`, …) en `CREATE … IF NOT EXISTS`, puis `MSCK REPAIR TABLE` et `SHOW PARTITIONS` comparé à `hdfs dfs -ls`.
+- Scripts **rejouables** numérotés (`00_database.sql`, `01_raw.sql`, …) (mis en œuvre : `CREATE DATABASE IF NOT EXISTS`, puis `DROP TABLE IF EXISTS` + `CREATE EXTERNAL TABLE`, sans risque puisque les tables sont externes), puis `MSCK REPAIR TABLE … SYNC PARTITIONS` et `SHOW PARTITIONS` comparé à `hdfs dfs -ls`.
 - Requêtes : volume par jour, top applications en erreur, dépassements SLA, indicateurs par équipe, et `EXPLAIN` d'une requête filtrée sur la partition vs non filtrée (comparaison des volumes lus).
   *« Les partitions Hive ne sont que des pointeurs vers les dossiers HDFS : MSCK REPAIR les découvre, et un filtre sur la colonne de partition évite de lire les autres dossiers. »*
 
