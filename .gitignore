@@ -21,3 +21,6 @@ Thumbs.db
 
 # Jeu de test qualité : CSV régénéré par scripts/03_load_test_qualite.sh
 tests/datalake_test_qualite/raw/
+
+# Journal complet de run_all.sh (trop verbeux ; le résumé results/phase5/run_all.txt est versionné)
+results/phase5/run_all_complet.log

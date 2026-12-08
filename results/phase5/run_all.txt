@@ -1,0 +1,33 @@
+# scripts/run_all.sh - chaîne complète dans le conteneur, 8 décembre 2026 (résumé ; journal complet non versionné : run_all_complet.log, 92 Ko)
+################ 1/7 HDFS ################
+raw                  90           90       306867228       306867228 OK
+reference             6            6            6167            6167 OK
+---------------- 1/7 HDFS : OK en 34 s
+################ 2/7 Spark ################
+---------------- 2/7 Spark : OK en 221 s
+################ 3/7 Hive (base) ################
+raw_application_logs   HDFS=90   Hive=90   OK
+events_enriched        HDFS=90   Hive=90   OK
+app_daily_metrics      HDFS=90   Hive=90   OK
+team_daily_metrics     HDFS=90   Hive=90   OK
+incidents              HDFS=90   Hive=90   OK
+audit_rejects          HDFS=0    Hive=0    OK
+audit_quality_daily    HDFS=90   Hive=90   OK
+---------------- 3/7 Hive (base) : OK en 51 s
+################ 4/7 Hive (requêtes) ################
+---------------- 4/7 Hive (requêtes) : OK en 157 s
+################ 5/7 HBase (chargement) ################
+incidents       TSV=466     HBase=466     OK
+app_events      TSV=70000   HBase=70000   OK
+request_index   TSV=70000   HBase=70000   OK
+---------------- 5/7 HBase (chargement) : OK en 114 s
+################ 6/7 HBase (accès) ################
+---------------- 6/7 HBase (accès) : OK en 6 s
+################ 7/7 Analyse ################
+19 sections -> /home/hadoop/projet08/results/phase5/indicateurs_analyse.txt
+---------------- 7/7 Analyse : OK en 52 s
+################ Chaîne complète terminée en 635 s ################
+
+# Après la chaîne : raw/ inchangé
+          97           90          306867228 /user/hadoop/datalake/raw
+hdfs snapshotDiff raw chargement_initial . : aucune différence
