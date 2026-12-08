@@ -37,6 +37,9 @@ from dora_pipeline.quality import (
 )
 from dora_pipeline.transforms import enrich_events
 
+# Format colonne unique : les tables Hive (hive/03_processed.sql, 04_audit.sql) sont
+# déclarées STORED AS PARQUET ; un autre format casserait le modèle Hive.
+OUTPUT_FORMAT = "parquet"
 
 def parse_args(argv=None):
     p = argparse.ArgumentParser(description="Pipeline Spark DORA - projet 08")
@@ -44,7 +47,8 @@ def parse_args(argv=None):
     p.add_argument("--process-date", help="une date YYYY-MM-DD")
     p.add_argument("--start-date", help="début de plage YYYY-MM-DD (inclus)")
     p.add_argument("--end-date", help="fin de plage YYYY-MM-DD (incluse)")
-    p.add_argument("--output-format", choices=["parquet", "orc"], default="parquet")
+    p.add_argument("--hive-db", default="dora_p08",
+                   help="base Hive citée dans la colonne hive_partition (même valeur que DB pour 04_create_hive.sh)")
     p.add_argument("--shuffle-partitions", type=int, default=8)
     p.add_argument("--incident-window-minutes", type=int, default=60)
     p.add_argument("--incident-min-events", type=int, default=20)
@@ -78,8 +82,8 @@ def main(argv=None):
     args = parse_args(argv)
     spark = build_spark(args)
     spark.sparkContext.setLogLevel("WARN")
-    base, fmt = args.base_path, args.output_format
-    params = {k: v for k, v in vars(args).items()}
+    base, fmt = args.base_path, OUTPUT_FORMAT
+    params = {**vars(args), "output_format": OUTPUT_FORMAT}
     audit = RunAudit(spark, params)
     paths = {
         "events_enriched": f"{base}/processed/events_enriched",
@@ -119,7 +123,7 @@ def main(argv=None):
 
         # ------------------------------------------------------- enrichissement
         with audit.step("enrich"):
-            events = enrich_events(valid, refs, base).persist(StorageLevel.MEMORY_AND_DISK)
+            events = enrich_events(valid, refs, base, args.hive_db).persist(StorageLevel.MEMORY_AND_DISK)
             w = events.agg(
                 F.count("*").alias("rows"),
                 *[F.sum(F.col(c).cast("int")).alias(c) for c in WARNING_COLUMNS],
@@ -132,25 +136,26 @@ def main(argv=None):
 
         # ------------------------------------------------------------ écritures
         with audit.step("write_events"):
-            io.write_partitioned(events, paths["events_enriched"], fmt, sort_cols=("app_id", "event_timestamp"))
+            io.write_partitioned(events, paths["events_enriched"], fmt, found, sort_cols=("app_id", "event_timestamp"))
         with audit.step("write_rejects"):
-            if rejected_total:
-                io.write_partitioned(rejected, paths["rejects"], fmt, sort_cols=("reject_reason",))
+            # Toujours appelé, même sans rejet : supprime les rejets d'une exécution
+            # précédente des mêmes jours (rejeu exact).
+            io.write_partitioned(rejected, paths["rejects"], fmt, found, sort_cols=("reject_reason",))
 
         with audit.step("metrics"):
             app_m = build_app_daily_metrics(events)
             team_m = build_team_daily_metrics(events, refs["team_budgets"])
-            io.write_partitioned(app_m, paths["app_daily_metrics"], fmt, sort_cols=("app_id",))
-            io.write_partitioned(team_m, paths["team_daily_metrics"], fmt, sort_cols=("team_id",))
+            io.write_partitioned(app_m, paths["app_daily_metrics"], fmt, found, sort_cols=("app_id",))
+            io.write_partitioned(team_m, paths["team_daily_metrics"], fmt, found, sort_cols=("team_id",))
 
         with audit.step("incidents"):
             incidents = detect_incidents(
                 events, args.incident_window_minutes, args.incident_min_events,
-                args.incident_error_rate, args.incident_sla_rate, base,
+                args.incident_error_rate, args.incident_sla_rate, base, args.hive_db,
             ).persist(StorageLevel.MEMORY_AND_DISK)
             n_inc = incidents.count()
-            if n_inc:
-                io.write_partitioned(incidents, paths["incidents"], fmt, sort_cols=("app_id", "start_ts"))
+            # Toujours appelé, même sans incident (même raison que pour les rejets).
+            io.write_partitioned(incidents, paths["incidents"], fmt, found, sort_cols=("app_id", "start_ts"))
             by_sev = {r["severity"]: r["count"] for r in incidents.groupBy("severity").count().collect()}
             dora = build_dora_metrics(refs["deployments"], incidents, refs["applications"],
                                       args.start_date, args.end_date)
@@ -158,7 +163,7 @@ def main(argv=None):
 
         with audit.step("quality_daily"):
             q = build_quality_daily(events, rejected, audit.run_id)
-            io.write_partitioned(q, paths["quality_daily"], fmt, sort_cols=("app_id", "check_type"))
+            io.write_partitioned(q, paths["quality_daily"], fmt, found, sort_cols=("app_id", "check_type"))
 
         # ------------------------------------------------------- bilan chiffré
         with audit.step("collect_stats"):

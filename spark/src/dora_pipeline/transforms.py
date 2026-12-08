@@ -6,10 +6,10 @@ tâche, ce qui évite tout shuffle des événements.
 from pyspark.sql import functions as F
 
 HDFS_EVENTS_DIR = "processed/events_enriched"
-HIVE_EVENTS_TABLE = "dora_p08.events_enriched"
+HIVE_EVENTS_TABLE = "events_enriched"   # table Hive ; la base est passée par --hive-db
 
 
-def enrich_events(valid, refs, base_path):
+def enrich_events(valid, refs, base_path, hive_db):
     apps = refs["applications"].select(
         "app_id", "app_name",
         F.col("criticality").alias("app_criticality"),
@@ -73,7 +73,7 @@ def enrich_events(valid, refs, base_path):
         )
         # Traçabilité : d'où vient la ligne, où la retrouver
         .withColumn("hdfs_path", F.concat(F.lit(f"{base_path}/{HDFS_EVENTS_DIR}/event_date="), F.col("event_date")))
-        .withColumn("hive_partition", F.concat(F.lit(f"{HIVE_EVENTS_TABLE} / event_date='"), F.col("event_date"), F.lit("'")))
+        .withColumn("hive_partition", F.concat(F.lit(f"{hive_db}.{HIVE_EVENTS_TABLE} / event_date='"), F.col("event_date"), F.lit("'")))
     )
     return df.select(*EVENT_COLUMNS)
 

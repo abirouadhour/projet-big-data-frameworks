@@ -4,7 +4,8 @@ Règles appliquées ici :
 - on ne lit que les dossiers de partition des dates demandées (élagage dès la lecture) ;
 - on n'écrit jamais sous la zone raw/ (garde-fou ``assert_not_raw``) ;
 - une partition de sortie = un fichier (repartition sur la colonne de partition) ;
-- réécriture « dynamique » : relancer une date ne remplace que cette date.
+- rejeu exact : relancer une date supprime puis réécrit cette seule date, dans
+  chaque sortie partitionnée (rejets et incidents compris, même s'il n'y en a plus).
 """
 from datetime import date, timedelta
 
@@ -140,9 +141,31 @@ def read_references(spark, base_path):
 
 
 # ---------------------------------------------------------------------- écritures
-def write_partitioned(df, path, output_format, partition_col="event_date", sort_cols=()):
-    """Écrit un fichier par partition, en ne remplaçant que les partitions présentes."""
+def delete_partitions(spark, path, days, partition_col="event_date"):
+    """Supprime les dossiers <partition_col>=<jour> des jours traités (s'ils existent).
+
+    Nécessaire pour un rejeu exact : la réécriture dynamique ne remplace que les
+    partitions présentes dans le DataFrame. Un jour qui avait des rejets (ou des
+    incidents) et n'en a plus garderait sinon son ancienne partition.
+    """
     assert_not_raw(path)
+    fs, _ = _fs(spark, path)
+    jvm = spark._jvm
+    for day in days:
+        part = jvm.org.apache.hadoop.fs.Path(f"{path}/{partition_col}={day}")
+        if fs.exists(part):
+            fs.delete(part, True)
+
+
+def write_partitioned(df, path, output_format, days, partition_col="event_date", sort_cols=()):
+    """Remplace exactement les partitions des jours traités : un fichier par partition.
+
+    Les dossiers des jours traités sont d'abord supprimés, puis les partitions
+    présentes dans ``df`` sont écrites (un jour sans ligne n'a donc plus de dossier).
+    Les autres jours ne sont jamais touchés.
+    """
+    assert_not_raw(path)
+    delete_partitions(df.sparkSession, path, days, partition_col)
     out = df.repartition(partition_col)
     if sort_cols:
         out = out.sortWithinPartitions(partition_col, *sort_cols)

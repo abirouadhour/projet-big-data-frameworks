@@ -16,6 +16,7 @@ from pyspark.sql.window import Window
 
 
 def show(title, df, n=40):
+    """Affiche une section titrée « ### » (repérée par 08_analyse.sh) et ses n premières lignes."""
     print(f"\n### {title}")
     df.show(n, truncate=False)
 
@@ -47,7 +48,7 @@ def main(argv=None):
               F.round(100 * F.max("count") / F.sum("count"), 2).alias("part_max_pct")))
 
     # B. Stabilité : dispersion des taux quotidiens et répétition des journées
-    show("B1. Dispersion des indicateurs quotidiens par application (1 080 couples application x jour)",
+    show("B1. Dispersion des indicateurs quotidiens par application (tous les couples application x jour)",
          app.agg(*[F.round(f(c), 4).alias(f"{n}_{c}")
                    for c in ("server_error_rate", "sla_breach_rate", "availability_pct")
                    for n, f in (("moy", F.avg), ("ecart_type", F.stddev), ("min", F.min), ("max", F.max))]),
@@ -56,7 +57,7 @@ def main(argv=None):
     day_sig = (app.withColumn("sig", sig)
                .groupBy("event_date").agg(F.sha1(F.concat_ws(";", F.array_sort(F.collect_list(
                    F.concat_ws("=", "app_id", "sig"))))).alias("day_sig")))
-    show("B2. Journées identiques : nombre de profils quotidiens distincts sur 90 jours",
+    show("B2. Journées identiques : nombre de profils quotidiens distincts sur la période",
          day_sig.agg(F.count("*").alias("jours"), F.countDistinct("day_sig").alias("profils_distincts")))
     show("B3. Exemple : jours qui partagent exactement le même profil (toutes applications confondues)",
          day_sig.groupBy("day_sig").agg(F.array_sort(F.collect_list("event_date")).alias("jours"),

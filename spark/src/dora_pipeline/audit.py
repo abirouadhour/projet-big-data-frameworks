@@ -37,8 +37,10 @@ class RunAudit:
     @contextmanager
     def step(self, name):
         t0 = time.time()
-        yield
-        self.summary["step_seconds"][name] = round(time.time() - t0, 2)
+        try:
+            yield
+        finally:  # durée notée aussi pour l'étape qui échoue (résumé FAILED)
+            self.summary["step_seconds"][name] = round(time.time() - t0, 2)
 
     def set(self, section, key, value):
         self.summary[section][key] = value

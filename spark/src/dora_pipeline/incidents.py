@@ -15,7 +15,8 @@ from dora_pipeline.transforms import HDFS_EVENTS_DIR, HIVE_EVENTS_TABLE
 SEVERITY_BY_CRITICALITY = {"critical": "P1", "high": "P2", "medium": "P3", "low": "P4"}
 
 
-def detect_incidents(events, window_minutes, min_events, error_rate_threshold, sla_rate_threshold, base_path):
+def detect_incidents(events, window_minutes, min_events, error_rate_threshold, sla_rate_threshold,
+                     base_path, hive_db):
     win = F.window("event_timestamp", f"{window_minutes} minutes")
     windows = (
         events
@@ -83,7 +84,7 @@ def detect_incidents(events, window_minutes, min_events, error_rate_threshold, s
         .withColumn("severity", F.coalesce(sev_map[F.col("app_criticality")], F.lit("P4")))
         .withColumn("event_date", F.date_format("start_ts", "yyyy-MM-dd"))
         .withColumn("hdfs_path", F.concat(F.lit(f"{base_path}/{HDFS_EVENTS_DIR}/event_date="), F.col("event_date")))
-        .withColumn("hive_partition", F.concat(F.lit(f"{HIVE_EVENTS_TABLE} / event_date='"), F.col("event_date"), F.lit("'")))
+        .withColumn("hive_partition", F.concat(F.lit(f"{hive_db}.{HIVE_EVENTS_TABLE} / event_date='"), F.col("event_date"), F.lit("'")))
         .withColumn(
             "thresholds",
             F.lit(

@@ -6,7 +6,9 @@ que les règles de rejet fonctionnent. Il est chargé dans
 
 Usage : python3 tests/make_test_dataset.py <fichier_de_logs_source.csv> <dossier_sortie>
 Le fichier source sert de gabarit : 20 lignes réelles sont recopiées à la date
-fictive du 1er mars 2026 (hors période fournie), puis 11 lignes piégées sont ajoutées.
+fictive du 1er mars 2026 (hors période fournie), puis 10 lignes piégées (une par
+règle de rejet, deux pour corrupt_record et missing_mandatory) et 1 ligne valide
+qui doit seulement lever un warning : 31 lignes, 21 valides attendues, 10 rejets.
 """
 import csv
 import io
