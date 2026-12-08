@@ -71,13 +71,13 @@ ces dossiers pour l'analyse, et HBase ne reçoit que les 7 derniers jours, pour 
 |---|---|---|---|---|---:|
 | Copie dans le conteneur | `docker cp` | `scripts/00_copy_to_container.sh` (hôte) | `datalake/` fourni | `/home/hadoop/datalake` | < 1 min |
 | Chargement HDFS | `hdfs dfs` | `scripts/01_load_hdfs.sh` | copie locale | `raw/`, `reference/` (une seule fois), snapshot | ~1 min |
-| Pipeline | Spark 3.5 sur YARN | `scripts/02_run_spark.sh` → `spark/jobs/dora_pipeline_job.py` | `raw/`, `reference/` | `processed/`, `audit/` | 254 s (90 jours) |
-| Base Hive | Hive 4 (beeline) | `scripts/04_create_hive.sh` → `hive/00..05_*.sql` | dossiers HDFS | métastore uniquement | ~45 s |
-| Requêtes d'analyse | Hive 4 (beeline) | `scripts/05_hive_queries.sh` → `hive/queries/q1..q6` | tables Hive | `results/phase3/` | ~2 min 30 |
-| Chargement HBase | Spark + ImportTsv | `scripts/06_load_hbase.sh` | `processed/` | `processed/hbase_export/`, tables HBase | ~2 min |
+| Pipeline | Spark 3.5 sur YARN | `scripts/02_run_spark.sh` → `spark/jobs/dora_pipeline_job.py` | `raw/`, `reference/` | `processed/`, `audit/` | 254 s (phase 2), 217 s dans `run_all.sh` |
+| Base Hive | Hive 4 (beeline) | `scripts/04_create_hive.sh` → `hive/00..05_*.sql` | dossiers HDFS | métastore uniquement | ~1 min |
+| Requêtes d'analyse | Hive 4 (beeline) | `scripts/05_hive_queries.sh` → `hive/queries/q1..q6` | tables Hive | `results/phase3/` | ~3 min |
+| Chargement HBase | Spark + ImportTsv | `scripts/06_load_hbase.sh` | `processed/` | `processed/hbase_export/`, tables HBase | ~2 min 45 |
 | Accès HBase | hbase shell | `scripts/07_hbase_access.sh` → `hbase/02_access_examples.hbase` | tables HBase | `results/phase4/` | ~10 s |
-| Indicateurs d'analyse | Spark | `scripts/08_analyse.sh` → `spark/jobs/analysis_job.py` | `processed/` | `results/phase5/` | ~50 s |
-| Tout enchaîner | bash | `scripts/run_all.sh` | – | – | 635 s (10 min 35) |
+| Indicateurs d'analyse | Spark | `scripts/08_analyse.sh` → `spark/jobs/analysis_job.py` | `processed/` | `results/phase5/` | ~1 min |
+| Tout enchaîner | bash | `scripts/run_all.sh` | – | – | 739 s (12 min 19) |
 
 Tous les scripts sont **rejouables** : les relancer redonne le même état, sans doublon, sans
 écriture dans `raw/`.
@@ -177,7 +177,7 @@ secondaire, l'application ; les agrégats servent l'équipe. »*
 
 | Trace | Où | Ce qu'elle permet |
 |---|---|---|
-| Résumé d'exécution JSON | `audit/run_summary/<run_id>.json`, table Hive `audit_run_summary` | paramètres, application YARN, dates trouvées et absentes, lignes lues, valides et rejetées par règle, warnings, fichiers écrits par sortie, temps par étape, statut (`SUCCEEDED` ou `FAILED` avec l'erreur) |
+| Résumé d'exécution JSON | `audit/run_summary/<run_id>.json`, table Hive `audit_run_summary` | paramètres, application YARN, dates trouvées et absentes, lignes lues, valides et rejetées par règle, warnings, fichiers écrits par sortie, temps par étape, statut (`SUCCESS` ou `FAILED` avec l'erreur et la durée de l'étape en échec) |
 | Compteurs qualité | `audit/quality_daily`, table `audit_quality_daily` | chaque règle, par jour et par application |
 | Rejets | `audit/rejects`, table `audit_rejects` | la ligne fautive, sa raison, sa ligne brute |
 | Seuils des incidents | colonne `thresholds` de chaque incident | savoir avec quelle règle un incident a été produit |
@@ -210,7 +210,7 @@ l'index. Détail, mesures et phrases d'oral : [04_hbase.md](04_hbase.md).
 | Limite | Conséquence | Ce qu'on ferait en production ou sur le cluster |
 |---|---|---|
 | **Docker : YARN limité à 2 Go et 2 vCPU** | un seul exécuteur Spark de 640 Mo, une tâche à la fois ; les temps mesurés reflètent cette contrainte | `NUM_EXECUTORS=4 EXECUTOR_CORES=2 EXECUTOR_MEMORY=2g` et `--shuffle-partitions 24`, sans changer le code |
-| **Hive 4 en MapReduce dans le conteneur** | en-tête CSV compté par `CombineHiveInputFormat`, jobs lents, map join en échec | réglages de session documentés dans chaque requête ; sur le cluster, retirer le mode local et `auto.convert.join=false` |
+| **Hive 4 en MapReduce dans le conteneur** | en-tête CSV compté par `CombineHiveInputFormat`, jobs lents, map join en échec | réglages de session isolés dans `hive/queries/00_reglages_docker.sql` ; sur le cluster, `HIVE_SETTINGS=hive/queries/00_reglages_cluster.sql` (sans mode local ni `auto.convert.join=false`) |
 | **Données synthétiques** | 31 profils de journée distincts pour 90 jours, taux quasi constants : les tendances et les corrélations ne sont pas interprétables métier (voir [06_analyse.md](06_analyse.md)) | refaire l'analyse sur des logs réels ; le pipeline ne change pas |
 | **TTL HBase non appliqué** | la fenêtre de 7 jours est gérée par le script de chargement, rejouable | `alter … TTL => 604800` sur `app_events` et `request_index`, données chargées au fil de l'eau |
 | **Un seul RegionServer** | le pré-découpage montre l'intention, mais tout est sur une machine | répartition réelle sur un cluster HBase |
@@ -218,7 +218,7 @@ l'index. Détail, mesures et phrases d'oral : [04_hbase.md](04_hbase.md).
 | **Budget 2026 appliqué à décembre 2025** | coût par événement approximatif pour décembre | référentiel budgétaire par exercice |
 | **Doublons et incidents par exécution** | un `event_id` repris lors d'une autre exécution n'est pas comparé ; un incident à cheval sur deux exécutions est coupé | table de clés déjà vues ; traitement incrémental avec recouvrement d'une heure |
 | **Chargement HBase par lot** | rechargement complet de la fenêtre (~2 min) | écriture continue par `put` depuis un flux |
-| **`MSCK REPAIR` relit toute l'arborescence** | acceptable pour 90 partitions | `ALTER TABLE … ADD PARTITION` pour le seul jour traité |
+| **`MSCK REPAIR … SYNC PARTITIONS` relit toute l'arborescence** | acceptable pour 90 partitions | `ALTER TABLE … ADD PARTITION` pour le seul jour traité |
 | **Lead time DORA non calculable** | aucune date de commit dans les données | ajouter la source Git ou CI |
 
 *Oral : « Les limites viennent soit de l'environnement, avec 2 Go dans Docker, soit des données,

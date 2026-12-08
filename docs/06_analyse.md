@@ -7,7 +7,7 @@ Période : 1er décembre 2025 → 28 février 2026 (90 jours, 900 000 événemen
 - les requêtes Hive `results/phase3/q1..q6` ;
 - les mesures de performance des phases 2 à 4.
 
-Relancer : `docker exec -it --user hadoop tp-hadoop bash /home/hadoop/projet08/scripts/08_analyse.sh` (~50 s).
+Relancer : `docker exec -it --user hadoop tp-hadoop bash /home/hadoop/projet08/scripts/08_analyse.sh` (~1 min).
 
 **Conclusion en une phrase.** La chaîne technique fonctionne et se mesure. Elle met en évidence
 que les données sont **synthétiques et très régulières** : les indicateurs se calculent et se
@@ -184,13 +184,13 @@ P1/P2, parce que leurs applications sont critiques ou à criticité haute.
 
 | Indicateur | Valeur | Ce que ça montre |
 |---|---|---|
-| Durée du pipeline Spark | 254 s pour 90 jours (51 s pour 3 jours) | coût fixe de ~20 s amorti ; 1 seule tâche à la fois dans Docker |
-| Fichiers en sortie | 1 par partition et par table (`files_per_partition` min = max = 1) | pas de petits fichiers |
+| Durée du pipeline Spark | 254 s pour 90 jours en phase 2, 217 s dans `run_all.sh` (51 s pour 3 jours) | coût fixe de ~20 s amorti ; 1 seule tâche à la fois dans Docker ; l'écart entre deux exécutions vient de la charge du conteneur |
+| Fichiers en sortie | 1 par partition et par table (`files_per_partition` min = max = 1) | nombre de fichiers borné par le nombre de jours (90 par table) ; petits fichiers assumés pour les tables agrégées (3 à 9 Ko par jour), justifiés dans `02_spark.md` |
 | Compression | 293 Mo de CSV (30 colonnes) → 78 Mo de Parquet (59 colonnes) | ×3,75, avec deux fois plus de colonnes |
 | Élagage de partitions Hive | 1 partition lue avec filtre, 90 sans (`EXPLAIN DEPENDENCY`) | la partition limite la lecture |
-| Requêtes Hive | 6 fichiers en 2 min 33 (7 min 10 avant réglages) | réglages de session documentés |
+| Requêtes Hive | 6 fichiers en 2 min 33 en phase 3, 3 min 08 dans `run_all.sh` (7 min 10 avant réglages) | réglages de session regroupés dans `hive/queries/00_reglages_*.sql` |
 | Accès HBase | 6 à 110 ms à chaud (0,42 s au premier accès) | ordre de grandeur de différence avec Hive (secondes) |
-| Rejouabilité | HDFS, Spark, Hive et HBase relancés deux fois ou plus avec les mêmes résultats | aucun doublon, `raw/` inchangé (`snapshotDiff` vide) |
+| Rejouabilité | HDFS, Spark, Hive et HBase relancés deux fois ou plus avec les mêmes résultats ; rejeu exact d'un jour testé (partition périmée supprimée, puis retirée de Hive par `SYNC PARTITIONS`) | aucun doublon, `raw/` inchangé (`snapshotDiff` vide) |
 
 ## 10. Ce qu'on retiendrait sur des données réelles
 

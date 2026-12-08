@@ -13,14 +13,18 @@ quelques millisecondes à des questions précises sur une clé, sur une fenêtre
 
 | Cas d'accès du sujet | Table | Opération HBase | Résultat du test | Temps (`Took`) |
 |---|---|---|---|---|
-| 1. Incident par identifiant | `incidents` | `get` sur `payment-api#202602201300` | 1 ligne, 14 colonnes | 0,42 s (1er accès, ouverture de la connexion) |
+| 1. Incident par identifiant | `incidents` | `get` sur le premier incident de l'application, lu dans la table (`payment-api#202512071800` ; tout identifiant marche, par exemple `payment-api#202602201300`) | 1 ligne, 14 colonnes | 0,05 s |
 | 1 bis. Incidents d'une application | `incidents` | `scan` `ROWPREFIXFILTER => 'payment-api#'` | 37 lignes (Hive : 37) | 0,11 s |
 | 2. Dernier statut d'une application | `app_events` | `scan` préfixe + `LIMIT => 1` | 2026-02-28 23:55:22, statut 200 (Hive : même événement) | 0,012 s |
-| 3. Événements d'une appli sur une courte période | `app_events` | `scan` `STARTROW` / `STOPROW` (28/02, 10:00 → 10:10) | 4 lignes (Hive : 4) | 0,012 s |
-| 4. Recherche par `request_id` | `request_index` puis `app_events` | `get` sur la clé inversée, puis `get` sur la ligne pointée | `req-20260228-00003773` → clé `payment-api#79739771764477#…`, jour 2026-02-28, puis l'événement (23:55:22, statut 200) | 0,012 s + 0,009 s |
+| 3. Événements d'une appli sur une courte période | `app_events` | `scan` `STARTROW` / `STOPROW` sur les 10 dernières minutes connues (28/02, 23:45:22 → 23:55:22) | 5 lignes (Hive : 5) | 0,012 s |
+| 4. Recherche par `request_id` | `request_index` puis `app_events` | `get` sur la clé inversée, puis `get` sur la ligne pointée | `request_id` du dernier événement, lu dans la table : `req-20260228-00003773` → clé `payment-api#79739771764477#…`, jour 2026-02-28, puis l'événement (23:55:22, statut 200) | 0,012 s + 0,009 s |
 | 5. Dépassements SLA récents | `app_events` | `scan` préfixe + `SingleColumnValueFilter` sur `d:sla_breach` + `LIMIT => 5` | les 5 derniers dépassements de payment-api (de 23:48:47 à 23:20:35) | 0,021 s |
 
-Trace complète, avec chaque commande : [results/phase4/acces_hbase.txt](../results/phase4/acces_hbase.txt).
+Trace complète, avec chaque commande : [results/phase4/acces_hbase.txt](../results/phase4/acces_hbase.txt)
+(produite par `run_all.sh` le 8 décembre 2026). Les clés interrogées ne sont pas écrites en dur :
+le script lit dans les tables le premier incident, le dernier événement et son `request_id` de
+l'application `DEMO_APP` (défaut `payment-api`), dans le namespace `HBASE_NS` (défaut `dora_p08`).
+Il fonctionne donc tel quel sur le jeu du cluster. Une erreur du shell arrête `07_hbase_access.sh`.
 Le recoupement Hive (même filtre sur `events_enriched` et `incidents`) donne les mêmes chiffres.
 
 *« Chaque accès est un `get` ou un `scan` borné par un préfixe ou par STARTROW/STOPROW :
@@ -88,7 +92,7 @@ Pourquoi ces choix, avec la phrase à dire à l'oral :
 ## 3. Chargement (rejouable)
 
 ```bash
-docker exec -it --user hadoop tp-hadoop bash /home/hadoop/projet08/scripts/06_load_hbase.sh   # ~2 min
+docker exec -it --user hadoop tp-hadoop bash /home/hadoop/projet08/scripts/06_load_hbase.sh   # ~2 min 45
 docker exec -it --user hadoop tp-hadoop bash /home/hadoop/projet08/scripts/07_hbase_access.sh # les 5 cas d'accès
 ```
 
@@ -104,7 +108,11 @@ docker exec -it --user hadoop tp-hadoop bash /home/hadoop/projet08/scripts/07_hb
    ou les vide avec `truncate_preserve` si elles existent (le pré-découpage est conservé).
 3. **ImportTsv** (job MapReduce, méthode du TP 07), avec
    `-Dimporttsv.skip.empty.columns=true` pour ne pas créer de cellules vides.
-4. **Contrôle** : le nombre de lignes HBase (`count`) est comparé au nombre de lignes TSV.
+4. **Contrôle** : le nombre de lignes HBase (`count`) est comparé au nombre de lignes TSV. Un échec
+   d'ImportTsv, une ligne refusée (`Bad Lines`) ou un écart de comptage arrête le script (code retour 1).
+
+Variables : `HBASE_NS` (namespace, un par compte sur un cluster partagé), `HBASE_DAYS`,
+`HBASE_COMPRESSION`. Les points de pré-découpage sont lus dans le référentiel `applications`.
 
 Résultat du 8 décembre 2026 ([chargement_hbase.log](../results/phase4/chargement_hbase.log)) :
 
@@ -118,7 +126,8 @@ Le script a été lancé deux fois. La première fois, il a créé `incidents` p
 `app_events` : la commande `create` du shell vide le dictionnaire de famille qu'on lui passe,
 ce qui est corrigé par `FAMILY.dup`. La deuxième fois, il a vidé `incidents` et créé les deux
 autres tables. La troisième fois, après l'allègement de `request_index`, il a vidé les trois
-tables et les a rechargées en 1 min 57 : c'est la preuve qu'il est rejouable. Le contrôle
+tables et les a rechargées en 1 min 57. Il a été relancé une quatrième fois dans `run_all.sh` le
+8 décembre au soir (2 min 47, mêmes comptes) : c'est la preuve qu'il est rejouable. Le contrôle
 final montre que `raw/` n'a pas bougé (97 / 90 / 306 867 228 et `snapshotDiff` vide).
 
 Volumes après `flush` : `app_events` 11,9 Mo, `request_index` 6,0 Mo et `incidents` 125 Ko,
