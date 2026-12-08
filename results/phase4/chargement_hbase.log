@@ -1,31 +1,34 @@
+# scripts/06_load_hbase.sh - extrait de run_all.sh du 8 décembre 2026
+################ 5/7 HBase (chargement) ################
 === [1/4] Export Spark (7 jours) ===
 === fenêtre HBase : 2026-02-22 -> 2026-02-28 (7 partitions) ===
 incidents: 466 lignes -> /user/hadoop/datalake/processed/hbase_export/incidents
 app_events: 70000 lignes -> /user/hadoop/datalake/processed/hbase_export/app_events
 request_index: 70000 lignes -> /user/hadoop/datalake/processed/hbase_export/request_index
 === contrôle : 0 request_id en double dans la fenêtre ===
-=== [2/4] Tables HBase ===
-(en-tête de commentaires de hbase/01_create_tables.hbase omis)
-hbase:018:0> APP_SPLITS = %w[billing-worker crm-sync datalake-ingest fraud-detector identity-portal
-hbase:019:0]                 metrics-api mobile-backend notification-api payment-api risk-engine
-hbase:020:0]                 ticketing-api]
+=== [2/4] Tables HBase (namespace dora_p08) ===
+hbase:028:0> NS = ENV.fetch('HBASE_NS', 'dora_p08')
+=> "dora_p08"
+hbase:029:0> DEFAULT_APPS = 'billing-worker crm-sync datalake-ingest fraud-detector identity-portal ' \
+hbase:030:0*                'metrics-api mobile-backend notification-api payment-api risk-engine ticketing-api'
+=> "billing-worker crm-sync datalake-ingest fraud-detector identity-portal metrics-api mobile-backend notification-api payment-api risk-engine ticketing-api"
+hbase:031:0> APP_SPLITS = ENV.fetch('HBASE_SPLIT_APPS', DEFAULT_APPS).split
 => ["billing-worker", "crm-sync", "datalake-ingest", "fraud-detector", "identity-portal", "metrics-api", "mobile-backend", "notification-api", "payment-api", "risk-engine", "ticketing-api"]
-hbase:021:0> DIGIT_SPLITS = %w[1 2 3 4 5 6 7 8 9]
+hbase:032:0> DIGIT_SPLITS = %w[1 2 3 4 5 6 7 8 9]
 => ["1", "2", "3", "4", "5", "6", "7", "8", "9"]
-hbase:022:0> FAMILY = { NAME => 'd', VERSIONS => 1, COMPRESSION => 'SNAPPY', BLOOMFILTER => 'ROW' }
+hbase:033:0> FAMILY = { NAME => 'd', VERSIONS => 1, COMPRESSION => ENV.fetch('HBASE_COMPRESSION', 'SNAPPY'),
+hbase:034:1*            BLOOMFILTER => 'ROW' }
 => {"NAME"=>"d", "VERSIONS"=>1, "COMPRESSION"=>"SNAPPY", "BLOOMFILTER"=>"ROW"}
-hbase:023:0> 
-hbase:024:0> begin
-  create_namespace 'dora_p08'
+hbase:036:0> begin
+  create_namespace NS
 rescue StandardError, Java::JavaLang::Exception
-  puts "namespace dora_p08 déjà présent"
+  puts "namespace #{NS} déjà présent"
 end
-Took 0.7927 secondsnamespace dora_p08 déjà présent
-hbase:029:0> 
-hbase:030:0> { 'dora_p08:incidents'     => APP_SPLITS,
-hbase:031:1*   'dora_p08:app_events'    => APP_SPLITS,
-hbase:032:1*   'dora_p08:request_index' => DIGIT_SPLITS }.each do |table, splits|
-hbase:033:1*   if exists(table)
+Took 2.2410 secondsnamespace dora_p08 déjà présent
+hbase:042:0> { "#{NS}:incidents"     => APP_SPLITS,
+hbase:043:1*   "#{NS}:app_events"    => APP_SPLITS,
+hbase:044:1*   "#{NS}:request_index" => DIGIT_SPLITS }.each do |table, splits|
+hbase:045:1*   if exists(table)
     puts "#{table} existe : vidage (truncate_preserve, pré-découpage conservé)"
     truncate_preserve table
   else
@@ -33,60 +36,54 @@ hbase:033:1*   if exists(table)
   end
 end
 Table dora_p08:incidents does exist
-Took 0.0713 seconds
+Took 0.1123 seconds
 dora_p08:incidents existe : vidage (truncate_preserve, pré-découpage conservé)
 Truncating 'dora_p08:incidents' table (it may take a while):
 Disabling table...
 Truncating table...
-Took 1.4752 seconds
+Took 22.1490 seconds
 Table dora_p08:app_events does exist
-Took 0.0043 seconds
+Took 0.0058 seconds
 dora_p08:app_events existe : vidage (truncate_preserve, pré-découpage conservé)
 Truncating 'dora_p08:app_events' table (it may take a while):
 Disabling table...
 Truncating table...
-Took 2.4536 seconds
+Took 3.2664 seconds
 Table dora_p08:request_index does exist
-Took 0.0069 seconds
+Took 0.0036 seconds
 dora_p08:request_index existe : vidage (truncate_preserve, pré-découpage conservé)
 Truncating 'dora_p08:request_index' table (it may take a while):
 Disabling table...
 Truncating table...
-Took 2.4504 seconds
-hbase:040:0> 
-hbase:041:0> list_namespace_tables 'dora_p08'
+Took 4.2547 seconds
+=> {"dora_p08:incidents"=>["billing-worker", "crm-sync", "datalake-ingest", "fraud-detector", "identity-portal", "metrics-api", "mobile-backend", "notification-api", "payment-api", "risk-engine", "ticketing-api"], "dora_p08:app_events"=>["billing-worker", "crm-sync", "datalake-ingest", "fraud-detector", "identity-portal", "metrics-api", "mobile-backend", "notification-api", "payment-api", "risk-engine", "ticketing-api"], "dora_p08:request_index"=>["1", "2", "3", "4", "5", "6", "7", "8", "9"]}
+hbase:053:0> list_namespace_tables NS
 TABLE
 app_events
 incidents
 request_index
 3 row(s)
-Took 0.0198 seconds
+Took 0.0161 seconds
 => ["app_events", "incidents", "request_index"]
-hbase:042:0> describe 'dora_p08:app_events'
+hbase:054:0> describe "#{NS}:app_events"
 Table dora_p08:app_events is ENABLED
 dora_p08:app_events, {TABLE_ATTRIBUTES => {METADATA => {'hbase.store.file-tracker.impl' => 'DEFAULT'}}}
 COLUMN FAMILIES DESCRIPTION
 {NAME => 'd', INDEX_BLOCK_ENCODING => 'NONE', VERSIONS => '1', KEEP_DELETED_CELLS => 'FALSE', DATA_BLOCK_ENCODING => 'NONE', TTL => 'FOREVER', MIN_VERSIONS => '0', REPLICATION_SCOPE => '0', BLOOMFILTER => 'ROW', IN_MEMORY => 'false', COMPRESSION => 'SNAPPY', BLOCKCACHE => 'true', BLOCKSIZE => '65536 B (64KB)'}
 1 row(s)
 Quota is disabled
-Took 0.0349 seconds
-hbase:043:0> exit
+Took 0.0461 seconds
+hbase:055:0> exit
 === [3/4] ImportTsv ===
 --- dora_p08:incidents <- /user/hadoop/datalake/processed/hbase_export/incidents
-2026-12-08T19:12:56,545 INFO  [main] mapreduce.Job: Running job: job_1796755740053_0008
-2026-12-08T19:13:07,670 INFO  [main] mapreduce.Job: Job job_1796755740053_0008 completed successfully
 		Map input records=466
 		Map output records=466
 		Bad Lines=0
 --- dora_p08:app_events <- /user/hadoop/datalake/processed/hbase_export/app_events
-2026-12-08T19:13:13,243 INFO  [main] mapreduce.Job: Running job: job_1796755740053_0009
-2026-12-08T19:13:25,368 INFO  [main] mapreduce.Job: Job job_1796755740053_0009 completed successfully
 		Map input records=70000
 		Map output records=70000
 		Bad Lines=0
 --- dora_p08:request_index <- /user/hadoop/datalake/processed/hbase_export/request_index
-2026-12-08T19:13:30,751 INFO  [main] mapreduce.Job: Running job: job_1796755740053_0010
-2026-12-08T19:13:42,882 INFO  [main] mapreduce.Job: Job job_1796755740053_0010 completed successfully
 		Map input records=70000
 		Map output records=70000
 		Bad Lines=0
@@ -94,7 +91,4 @@ hbase:043:0> exit
 incidents       TSV=466     HBase=466     OK
 app_events      TSV=70000   HBase=70000   OK
 request_index   TSV=70000   HBase=70000   OK
-
-real	1m56.514s
-user	2m21.768s
-sys	0m19.396s
+---------------- 5/7 HBase (chargement) : OK en 167 s

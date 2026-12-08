@@ -1,17 +1,32 @@
-# Résultats de hive/queries/q5_explain_partitions.sql (tableaux, puis nombre de lignes et temps donnés par beeline) ; les listes de 90 partitions sont abrégées (3 premières + total)
+# Résultats de hive/queries/q5_explain_partitions.sql (tableaux, puis nombre de lignes et temps donnés par beeline)
+# Valeurs : jour 2026-01-15, semaine 2026-01-12..2026-01-18, mois 2026-01-01..2026-01-31, application payment-api, équipe team_payments
++----------------------------------------------------+
 |                      Explain                       |
-| {"input_tables":[{"tablename":"dora_p08@raw_application_logs","tabletype":"EXTERNAL_TABLE"}],"input_partitions":[{"partitionName":"dora_p08@raw_application_logs@year=2026/month=01/day=15"}]} | <-- 1 partition lue
-1 row selected (0.1 seconds)
++----------------------------------------------------+
+| {"input_tables":[{"tablename":"dora_p08@raw_application_logs","tabletype":"EXTERNAL_TABLE"}],"input_partitions":[{"partitionName":"dora_p08@raw_application_logs@year=2026/month=01/day=15"}]} |   <-- 1 partition lue
++----------------------------------------------------+
+1 row selected (0.155 seconds)
++----------------------------------------------------+
 |                      Explain                       |
-| {"input_tables":[{"tablename":"dora_p08@raw_application_logs","tabletype":"EXTERNAL_TABLE"}],"input_partitions":[{"partitionName":"dora_p08@raw_application_logs@year=2025/month=12/day=01"},{"partitionName":"dora_p08@raw_application_logs@year=2025/month=12/day=02"},{"partitionName":"dora_p08@raw_application_logs@year=2025/month=12/day=03"}, ... ]} |   <-- 90 partitions lues (liste abrégée)
-1 row selected (0.106 seconds)
++----------------------------------------------------+
+| {"input_tables":[{"tablename":"dora_p08@raw_application_logs","tabletype":"EXTERNAL_TABLE"}],"input_partitions":[{"partitionName":"dora_p08@raw_application_logs@year=2025/month=12/day=01"},{"partitionName":"dora_p08@raw_application_logs@year=2025/month=12/day=02"},{"partitionName":"dora_p08@raw_application_logs@year=2025/month=12/day=03"}, ... ]} |   <-- 90 partitions lues (liste abrégée par 05_hive_queries.sh)
++----------------------------------------------------+
+1 row selected (0.147 seconds)
++----------------------------------------------------+
 |                      Explain                       |
-| {"input_tables":[{"tablename":"dora_p08@events_enriched","tabletype":"EXTERNAL_TABLE"}],"input_partitions":[{"partitionName":"dora_p08@events_enriched@event_date=2026-01-15"}]} | <-- 1 partition lue
-1 row selected (0.091 seconds)
++----------------------------------------------------+
+| {"input_tables":[{"tablename":"dora_p08@events_enriched","tabletype":"EXTERNAL_TABLE"}],"input_partitions":[{"partitionName":"dora_p08@events_enriched@event_date=2026-01-15"}]} |   <-- 1 partition lue
++----------------------------------------------------+
+1 row selected (0.107 seconds)
++----------------------------------------------------+
 |                      Explain                       |
-| {"input_tables":[{"tablename":"dora_p08@events_enriched","tabletype":"EXTERNAL_TABLE"}],"input_partitions":[{"partitionName":"dora_p08@events_enriched@event_date=2025-12-01"},{"partitionName":"dora_p08@events_enriched@event_date=2025-12-02"},{"partitionName":"dora_p08@events_enriched@event_date=2025-12-03"}, ... ]} |   <-- 90 partitions lues (liste abrégée)
-1 row selected (0.081 seconds)
++----------------------------------------------------+
+| {"input_tables":[{"tablename":"dora_p08@events_enriched","tabletype":"EXTERNAL_TABLE"}],"input_partitions":[{"partitionName":"dora_p08@events_enriched@event_date=2025-12-01"},{"partitionName":"dora_p08@events_enriched@event_date=2025-12-02"},{"partitionName":"dora_p08@events_enriched@event_date=2025-12-03"}, ... ]} |   <-- 90 partitions lues (liste abrégée par 05_hive_queries.sh)
++----------------------------------------------------+
+1 row selected (0.103 seconds)
++----------------------------------------------------+
 |                      Explain                       |
++----------------------------------------------------+
 | STAGE DEPENDENCIES:                                |
 |   Stage-1 is a root stage                          |
 |   Stage-0 depends on stages: Stage-1               |
@@ -64,8 +79,11 @@
 |       Processor Tree:                              |
 |         ListSink                                   |
 |                                                    |
-52 rows selected (0.095 seconds)
++----------------------------------------------------+
+52 rows selected (0.119 seconds)
++----------------------------------------------------+
 |                      Explain                       |
++----------------------------------------------------+
 | STAGE DEPENDENCIES:                                |
 |   Stage-1 is a root stage                          |
 |   Stage-0 depends on stages: Stage-1               |
@@ -123,16 +141,29 @@
 |       Processor Tree:                              |
 |         ListSink                                   |
 |                                                    |
-57 rows selected (0.112 seconds)
++----------------------------------------------------+
+57 rows selected (0.147 seconds)
++-------------------+
 | filtre_partition  |
++-------------------+
 | 10000             |
-1 row selected (1.384 seconds)
++-------------------+
+1 row selected (1.464 seconds)
++-------------------------+
 | filtre_colonne_normale  |
++-------------------------+
 | 10000                   |
-1 row selected (5.728 seconds)
++-------------------------+
+1 row selected (7.276 seconds)
++-------------------+
 | filtre_partition  |
++-------------------+
 | 10000             |
-1 row selected (1.37 seconds)
++-------------------+
+1 row selected (1.667 seconds)
++--------------+
 | sans_filtre  |
++--------------+
 | 900000       |
-1 row selected (4.47 seconds)
++--------------+
+1 row selected (5.765 seconds)
