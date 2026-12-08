@@ -1,0 +1,172 @@
+hbase:001:0> # =============================================================================
+hbase:002:0> # Projet 08 - HBase : 02 - les 5 cas d'accès du sujet (lecture seule)
+hbase:003:0> # Lancement : hbase shell -n hbase/02_access_examples.hbase
+hbase:004:0> #   (ou bash scripts/07_hbase_access.sh, qui range la trace dans results/phase4/)
+hbase:005:0> # Chaque accès est un get (1 ligne) ou un scan BORNÉ (préfixe, STARTROW/STOPROW,
+hbase:006:0> # LIMIT) : jamais de parcours complet de table. Le temps est donné par « Took ».
+hbase:007:0> # =============================================================================
+hbase:008:0> 
+hbase:009:0> # Clé app_events : app_id # (99999999999999 - yyyyMMddHHmmss) # event_id
+hbase:010:0> # (horodatage inversé : l'événement le plus récent est la première ligne de l'appli).
+hbase:011:0> def rev_key(app, ts)
+  "#{app}##{format('%014d', 99999999999999 - ts.delete('^0-9').to_i)}"
+end
+=> :rev_key
+hbase:014:0> 
+hbase:015:0> puts "\n### Cas 1 - incident par identifiant (get sur la RowKey app_id#yyyyMMddHHmm)"
+
+### Cas 1 - incident par identifiant (get sur la RowKey app_id#yyyyMMddHHmm)
+hbase:016:0> get 'dora_p08:incidents', 'payment-api#202602201300'
+COLUMN  CELL
+ d:app_id timestamp=2026-12-08T19:12:52.813, value=payment-api
+ d:deployment_id timestamp=2026-12-08T19:12:52.813, value=dep-payment-api-001
+ d:detection_rule timestamp=2026-12-08T19:12:52.813, value=server_errors
+ d:duration_minutes timestamp=2026-12-08T19:12:52.813, value=60
+ d:end_ts timestamp=2026-12-08T19:12:52.813, value=2026-02-20 14:00:00
+ d:event_count timestamp=2026-12-08T19:12:52.813, value=25
+ d:hdfs_path timestamp=2026-12-08T19:12:52.813, value=/user/hadoop/datalake/processed/events_enriched/event_date=2026-02-20
+ d:hive_partition timestamp=2026-12-08T19:12:52.813, value=dora_p08.events_enriched / event_date='2026-02-20'
+ d:server_error_rate timestamp=2026-12-08T19:12:52.813, value=0.24
+ d:severity timestamp=2026-12-08T19:12:52.813, value=P1
+ d:sla_breach_rate timestamp=2026-12-08T19:12:52.813, value=0.36
+ d:start_ts timestamp=2026-12-08T19:12:52.813, value=2026-02-20 13:00:00
+ d:thresholds timestamp=2026-12-08T19:12:52.813, value=window=60min;min_events=20;server_error_rate>=0.2;sla_breach_rate>=0.5
+ d:top_error_code timestamp=2026-12-08T19:12:52.813, value=HTTP_500
+1 row(s)
+Took 0.4197 seconds
+hbase:017:0> 
+hbase:018:0> puts "\n### Cas 1 bis - tous les incidents d'une application (scan par préfixe)"
+
+### Cas 1 bis - tous les incidents d'une application (scan par préfixe)
+hbase:019:0> scan 'dora_p08:incidents', { ROWPREFIXFILTER => 'payment-api#', COLUMNS => ['d:severity', 'd:detection_rule', 'd:start_ts'] }
+ROW  COLUMN+CELL
+ payment-api#202512071800 column=d:detection_rule, timestamp=2026-12-08T19:12:52.813, value=server_errors+sla_breaches
+ payment-api#202512071800 column=d:severity, timestamp=2026-12-08T19:12:52.813, value=P1
+ payment-api#202512071800 column=d:start_ts, timestamp=2026-12-08T19:12:52.813, value=2025-12-07 18:00:00
+ [... 35 autres incidents de payment-api, même forme, de 202512080700 à 202602161000 : trace abrégée ...]
+ payment-api#202602201300 column=d:detection_rule, timestamp=2026-12-08T19:12:52.813, value=server_errors
+ payment-api#202602201300 column=d:severity, timestamp=2026-12-08T19:12:52.813, value=P1
+ payment-api#202602201300 column=d:start_ts, timestamp=2026-12-08T19:12:52.813, value=2026-02-20 13:00:00
+37 row(s)
+Took 0.1069 seconds
+hbase:020:0> 
+hbase:021:0> puts "\n### Cas 2 - dernier statut d'une application (préfixe + LIMIT 1 grâce à l'horodatage inversé)"
+
+### Cas 2 - dernier statut d'une application (préfixe + LIMIT 1 grâce à l'horodatage inversé)
+hbase:022:0> scan 'dora_p08:app_events', { ROWPREFIXFILTER => 'payment-api#', LIMIT => 1,
+hbase:023:1*   COLUMNS => ['d:event_ts', 'd:status_code', 'd:severity', 'd:endpoint', 'd:response_time_ms'] }
+ROW  COLUMN+CELL
+ payment-api#79739771764477#2e0ea185-6645-4447-8802-1a7c3dddbe36 column=d:endpoint, timestamp=2026-12-08T19:13:09.487, value=/checkout
+ payment-api#79739771764477#2e0ea185-6645-4447-8802-1a7c3dddbe36 column=d:event_ts, timestamp=2026-12-08T19:13:09.487, value=2026-02-28 23:55:22
+ payment-api#79739771764477#2e0ea185-6645-4447-8802-1a7c3dddbe36 column=d:response_time_ms, timestamp=2026-12-08T19:13:09.487, value=143
+ payment-api#79739771764477#2e0ea185-6645-4447-8802-1a7c3dddbe36 column=d:severity, timestamp=2026-12-08T19:13:09.487, value=INFO
+ payment-api#79739771764477#2e0ea185-6645-4447-8802-1a7c3dddbe36 column=d:status_code, timestamp=2026-12-08T19:13:09.487, value=200
+1 row(s)
+Took 0.0123 seconds
+hbase:024:0> 
+hbase:025:0> puts "\n### Cas 3 - événements d'une application sur une courte période (28/02 10:00 -> 10:10)"
+
+### Cas 3 - événements d'une application sur une courte période (28/02 10:00 -> 10:10)
+hbase:026:0> # Horodatage inversé : la borne de DÉBUT du scan est la fin de la période.
+hbase:027:0> scan 'dora_p08:app_events', { STARTROW => rev_key('payment-api', '2026-02-28 10:10:00'),
+hbase:028:1*   STOPROW => rev_key('payment-api', '2026-02-28 10:00:00') + '~',
+hbase:029:1*   COLUMNS => ['d:event_ts', 'd:status_code', 'd:response_time_ms', 'd:sla_breach'] }
+ROW  COLUMN+CELL
+ payment-api#79739771899496#014f246e-423f-432e-8ec9-7aa6d9d71982 column=d:event_ts, timestamp=2026-12-08T19:13:09.487, value=2026-02-28 10:05:03
+ payment-api#79739771899496#014f246e-423f-432e-8ec9-7aa6d9d71982 column=d:response_time_ms, timestamp=2026-12-08T19:13:09.487, value=176
+ payment-api#79739771899496#014f246e-423f-432e-8ec9-7aa6d9d71982 column=d:sla_breach, timestamp=2026-12-08T19:13:09.487, value=false
+ payment-api#79739771899496#014f246e-423f-432e-8ec9-7aa6d9d71982 column=d:status_code, timestamp=2026-12-08T19:13:09.487, value=201
+ payment-api#79739771899751#9327b71c-0a37-4f82-a35f-9be1b56d6335 column=d:event_ts, timestamp=2026-12-08T19:13:09.487, value=2026-02-28 10:02:48
+ payment-api#79739771899751#9327b71c-0a37-4f82-a35f-9be1b56d6335 column=d:response_time_ms, timestamp=2026-12-08T19:13:09.487, value=332
+ payment-api#79739771899751#9327b71c-0a37-4f82-a35f-9be1b56d6335 column=d:sla_breach, timestamp=2026-12-08T19:13:09.487, value=true
+ payment-api#79739771899751#9327b71c-0a37-4f82-a35f-9be1b56d6335 column=d:status_code, timestamp=2026-12-08T19:13:09.487, value=400
+ payment-api#79739771899853#cf8778ba-5a7e-4fb3-b603-b7fb0b39604d column=d:event_ts, timestamp=2026-12-08T19:13:09.487, value=2026-02-28 10:01:46
+ payment-api#79739771899853#cf8778ba-5a7e-4fb3-b603-b7fb0b39604d column=d:response_time_ms, timestamp=2026-12-08T19:13:09.487, value=140
+ payment-api#79739771899853#cf8778ba-5a7e-4fb3-b603-b7fb0b39604d column=d:sla_breach, timestamp=2026-12-08T19:13:09.487, value=false
+ payment-api#79739771899853#cf8778ba-5a7e-4fb3-b603-b7fb0b39604d column=d:status_code, timestamp=2026-12-08T19:13:09.487, value=200
+ payment-api#79739771899896#97f732f5-69fb-4920-a515-247c82914806 column=d:event_ts, timestamp=2026-12-08T19:13:09.487, value=2026-02-28 10:01:03
+ payment-api#79739771899896#97f732f5-69fb-4920-a515-247c82914806 column=d:response_time_ms, timestamp=2026-12-08T19:13:09.487, value=364
+ payment-api#79739771899896#97f732f5-69fb-4920-a515-247c82914806 column=d:sla_breach, timestamp=2026-12-08T19:13:09.487, value=true
+ payment-api#79739771899896#97f732f5-69fb-4920-a515-247c82914806 column=d:status_code, timestamp=2026-12-08T19:13:09.487, value=200
+4 row(s)
+Took 0.0117 seconds
+hbase:030:0> 
+hbase:031:0> puts "\n### Cas 4 - recherche par request_id (index inversé, puis get sur la ligne pointée)"
+
+### Cas 4 - recherche par request_id (index inversé, puis get sur la ligne pointée)
+hbase:032:0> rid = 'req-20260228-00003773'
+=> "req-20260228-00003773"
+hbase:033:0> get 'dora_p08:request_index', rid.reverse
+COLUMN  CELL
+ d:app_events_key timestamp=2026-12-08T19:13:27.211, value=payment-api#79739771764477#2e0ea185-6645-4447-8802-1a7c3dddbe36
+ d:event_date timestamp=2026-12-08T19:13:27.211, value=2026-02-28
+ d:hdfs_path timestamp=2026-12-08T19:13:27.211, value=/user/hadoop/datalake/processed/events_enriched/event_date=2026-02-28
+1 row(s)
+Took 0.0117 seconds
+hbase:034:0> idx = get_table('dora_p08:request_index').table.get(
+hbase:035:1*   org.apache.hadoop.hbase.client.Get.new(rid.reverse.to_java_bytes))
+Took 0.0002 seconds
+=> #<Java::OrgApacheHadoopHbaseClient::Result:0x514f2020>
+hbase:036:0> target = org.apache.hadoop.hbase.util.Bytes.toString(
+hbase:037:1*   idx.getValue('d'.to_java_bytes, 'app_events_key'.to_java_bytes))
+=> "payment-api#79739771764477#2e0ea185-6645-4447-8802-1a7c3dddbe36"
+hbase:038:0> puts "=> ligne pointée dans app_events : #{target}"
+=> ligne pointée dans app_events : payment-api#79739771764477#2e0ea185-6645-4447-8802-1a7c3dddbe36
+hbase:039:0> get 'dora_p08:app_events', target
+COLUMN  CELL
+ d:deployment_id timestamp=2026-12-08T19:13:09.487, value=dep-payment-api-002
+ d:endpoint timestamp=2026-12-08T19:13:09.487, value=/checkout
+ d:event_id timestamp=2026-12-08T19:13:09.487, value=2e0ea185-6645-4447-8802-1a7c3dddbe36
+ d:event_ts timestamp=2026-12-08T19:13:09.487, value=2026-02-28 23:55:22
+ d:hdfs_path timestamp=2026-12-08T19:13:09.487, value=/user/hadoop/datalake/processed/events_enriched/event_date=2026-02-28
+ d:hive_partition timestamp=2026-12-08T19:13:09.487, value=dora_p08.events_enriched / event_date='2026-02-28'
+ d:request_id timestamp=2026-12-08T19:13:09.487, value=req-20260228-00003773
+ d:response_time_ms timestamp=2026-12-08T19:13:09.487, value=143
+ d:severity timestamp=2026-12-08T19:13:09.487, value=INFO
+ d:sla_breach timestamp=2026-12-08T19:13:09.487, value=false
+ d:sla_ms timestamp=2026-12-08T19:13:09.487, value=250
+ d:status_code timestamp=2026-12-08T19:13:09.487, value=200
+1 row(s)
+Took 0.0086 seconds
+hbase:040:0> 
+hbase:041:0> puts "\n### Cas 5 - SLA récents d'une application (préfixe + filtre sur d:sla_breach, 5 plus récents)"
+
+### Cas 5 - SLA récents d'une application (préfixe + filtre sur d:sla_breach, 5 plus récents)
+hbase:042:0> scan 'dora_p08:app_events', { ROWPREFIXFILTER => 'payment-api#', LIMIT => 5,
+hbase:043:1*   COLUMNS => ['d:event_ts', 'd:response_time_ms', 'd:sla_ms', 'd:sla_breach'],
+hbase:044:1*   FILTER => "SingleColumnValueFilter('d', 'sla_breach', =, 'binary:true', true, true)" }
+ROW  COLUMN+CELL
+ payment-api#79739771765152#c7bab7ff-52a6-4e54-9464-0c9c6a041c3b column=d:event_ts, timestamp=2026-12-08T19:13:09.487, value=2026-02-28 23:48:47
+ payment-api#79739771765152#c7bab7ff-52a6-4e54-9464-0c9c6a041c3b column=d:response_time_ms, timestamp=2026-12-08T19:13:09.487, value=277
+ payment-api#79739771765152#c7bab7ff-52a6-4e54-9464-0c9c6a041c3b column=d:sla_breach, timestamp=2026-12-08T19:13:09.487, value=true
+ payment-api#79739771765152#c7bab7ff-52a6-4e54-9464-0c9c6a041c3b column=d:sla_ms, timestamp=2026-12-08T19:13:09.487, value=250
+ payment-api#79739771765582#36a76046-a43c-4fb1-9a0e-030983700ef8 column=d:event_ts, timestamp=2026-12-08T19:13:09.487, value=2026-02-28 23:44:17
+ payment-api#79739771765582#36a76046-a43c-4fb1-9a0e-030983700ef8 column=d:response_time_ms, timestamp=2026-12-08T19:13:09.487, value=424
+ payment-api#79739771765582#36a76046-a43c-4fb1-9a0e-030983700ef8 column=d:sla_breach, timestamp=2026-12-08T19:13:09.487, value=true
+ payment-api#79739771765582#36a76046-a43c-4fb1-9a0e-030983700ef8 column=d:sla_ms, timestamp=2026-12-08T19:13:09.487, value=250
+ payment-api#79739771766473#ecef4aa3-a2cc-459f-8ee2-01257751afd8 column=d:event_ts, timestamp=2026-12-08T19:13:09.487, value=2026-02-28 23:35:26
+ payment-api#79739771766473#ecef4aa3-a2cc-459f-8ee2-01257751afd8 column=d:response_time_ms, timestamp=2026-12-08T19:13:09.487, value=1295
+ payment-api#79739771766473#ecef4aa3-a2cc-459f-8ee2-01257751afd8 column=d:sla_breach, timestamp=2026-12-08T19:13:09.487, value=true
+ payment-api#79739771766473#ecef4aa3-a2cc-459f-8ee2-01257751afd8 column=d:sla_ms, timestamp=2026-12-08T19:13:09.487, value=250
+ payment-api#79739771766941#cd3cacdd-40b5-43b7-8d49-10b33c81ea97 column=d:event_ts, timestamp=2026-12-08T19:13:09.487, value=2026-02-28 23:30:58
+ payment-api#79739771766941#cd3cacdd-40b5-43b7-8d49-10b33c81ea97 column=d:response_time_ms, timestamp=2026-12-08T19:13:09.487, value=320
+ payment-api#79739771766941#cd3cacdd-40b5-43b7-8d49-10b33c81ea97 column=d:sla_breach, timestamp=2026-12-08T19:13:09.487, value=true
+ payment-api#79739771766941#cd3cacdd-40b5-43b7-8d49-10b33c81ea97 column=d:sla_ms, timestamp=2026-12-08T19:13:09.487, value=250
+ payment-api#79739771767964#5c496d66-0df9-4b36-ba7b-511f70a3251a column=d:event_ts, timestamp=2026-12-08T19:13:09.487, value=2026-02-28 23:20:35
+ payment-api#79739771767964#5c496d66-0df9-4b36-ba7b-511f70a3251a column=d:response_time_ms, timestamp=2026-12-08T19:13:09.487, value=253
+ payment-api#79739771767964#5c496d66-0df9-4b36-ba7b-511f70a3251a column=d:sla_breach, timestamp=2026-12-08T19:13:09.487, value=true
+ payment-api#79739771767964#5c496d66-0df9-4b36-ba7b-511f70a3251a column=d:sla_ms, timestamp=2026-12-08T19:13:09.487, value=250
+5 row(s)
+Took 0.0212 seconds
+hbase:045:0> 
+hbase:046:0> puts "\n### Lien vers HDFS / Hive : chaque ligne porte son chemin et sa partition"
+
+### Lien vers HDFS / Hive : chaque ligne porte son chemin et sa partition
+hbase:047:0> get 'dora_p08:app_events', target, { COLUMNS => ['d:hdfs_path', 'd:hive_partition'] }
+COLUMN  CELL
+ d:hdfs_path timestamp=2026-12-08T19:13:09.487, value=/user/hadoop/datalake/processed/events_enriched/event_date=2026-02-28
+ d:hive_partition timestamp=2026-12-08T19:13:09.487, value=dora_p08.events_enriched / event_date='2026-02-28'
+1 row(s)
+Took 0.0062 seconds
+hbase:048:0> 
+hbase:049:0> exit

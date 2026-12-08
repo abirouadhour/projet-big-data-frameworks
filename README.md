@@ -60,6 +60,11 @@ Sujet : <https://github.com/elomedah/big-data/tree/main/tp/08-dora-industrialisa
    docker exec -it --user hadoop tp-hadoop bash /home/hadoop/projet08/scripts/05_hive_queries.sh
    ```
    Résultats : `results/phase3/q*.txt`. Pour le jeu de test : `-e DB=dora_p08_test -e BASE_PATH=/user/hadoop/datalake_test_qualite` sur le premier script.
-5. Charger et interroger les tables HBase.
+5. Charger les 3 tables HBase (7 derniers jours, export Spark puis ImportTsv, comptes contrôlés, rejouable, environ 2 min) puis lancer les 5 cas d'accès get/scan (détails : [docs/04_hbase.md](docs/04_hbase.md)) :
+   ```bash
+   docker exec -it --user hadoop tp-hadoop bash /home/hadoop/projet08/scripts/06_load_hbase.sh
+   docker exec -it --user hadoop tp-hadoop bash /home/hadoop/projet08/scripts/07_hbase_access.sh
+   ```
+   Résultats : `results/phase4/`. Fenêtre différente : `-e HBASE_DAYS=3` sur le premier script.
 
 Les données `datalake/` ne sont pas versionnées : elles sont fournies par l'enseignant.
