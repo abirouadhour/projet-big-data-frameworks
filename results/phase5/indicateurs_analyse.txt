@@ -1,4 +1,4 @@
-# Indicateurs d'analyse - 2026-12-08 19:33 - base /user/hadoop/datalake (spark/jobs/analysis_job.py)
+# Indicateurs d'analyse - 2026-12-08 20:21 - base /user/hadoop/datalake (spark/jobs/analysis_job.py)
 
 ### A1. Volume : total, jours, événements par jour (min / max)
 +----------+-----+------------+------------+
@@ -16,7 +16,7 @@
 +------------+------------+
 
 
-### B1. Dispersion des indicateurs quotidiens par application (1 080 couples application x jour)
+### B1. Dispersion des indicateurs quotidiens par application (tous les couples application x jour)
 +---------------------+----------------------------+---------------------+---------------------+-------------------+--------------------------+-------------------+-------------------+--------------------+---------------------------+--------------------+--------------------+
 |moy_server_error_rate|ecart_type_server_error_rate|min_server_error_rate|max_server_error_rate|moy_sla_breach_rate|ecart_type_sla_breach_rate|min_sla_breach_rate|max_sla_breach_rate|moy_availability_pct|ecart_type_availability_pct|min_availability_pct|max_availability_pct|
 +---------------------+----------------------------+---------------------+---------------------+-------------------+--------------------------+-------------------+-------------------+--------------------+---------------------------+--------------------+--------------------+
@@ -24,7 +24,7 @@
 +---------------------+----------------------------+---------------------+---------------------+-------------------+--------------------------+-------------------+-------------------+--------------------+---------------------------+--------------------+--------------------+
 
 
-### B2. Journées identiques : nombre de profils quotidiens distincts sur 90 jours
+### B2. Journées identiques : nombre de profils quotidiens distincts sur la période
 +-----+-----------------+
 |jours|profils_distincts|
 +-----+-----------------+
