@@ -24,3 +24,6 @@ tests/datalake_test_qualite/raw/
 
 # Journal complet de run_all.sh (trop verbeux ; le résumé results/phase5/run_all.txt est versionné)
 results/phase5/run_all_complet.log
+
+# Consignes locales de l'assistant (non versionnées)
+CLAUDE.md
