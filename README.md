@@ -18,9 +18,9 @@ indicateurs : [docs/06_analyse.md](docs/06_analyse.md).
 
 | Membre | Rôle principal |
 |---|---|
-| _à compléter_ | |
-| _à compléter_ | |
-| _à compléter_ | |
+| MENDJOUR Lydia | |
+| OUADHOUR Abir | |
+
 
 ## Organisation du dépôt
 
