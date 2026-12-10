@@ -18,8 +18,8 @@ indicateurs : [docs/06_analyse.md](docs/06_analyse.md).
 
 | Membre | 
 |---|---|
-| MENDJOUR Lydia 
-| OUADHOUR Abir 
+| MENDJOUR Lydia |
+| OUADHOUR Abir |
 
 
 ## Organisation du dépôt
