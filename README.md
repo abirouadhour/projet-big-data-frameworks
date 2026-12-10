@@ -16,7 +16,7 @@ indicateurs : [docs/06_analyse.md](docs/06_analyse.md).
 
 ## Groupe
 
-| Membre | 
+| Membre | |
 |---|---|
 | MENDJOUR Lydia |
 | OUADHOUR Abir |
