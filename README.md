@@ -16,10 +16,10 @@ indicateurs : [docs/06_analyse.md](docs/06_analyse.md).
 
 ## Groupe
 
-| Membre | Rôle principal |
+| Membre | 
 |---|---|
-| MENDJOUR Lydia | |
-| OUADHOUR Abir | |
+| MENDJOUR Lydia 
+| OUADHOUR Abir 
 
 
 ## Organisation du dépôt
