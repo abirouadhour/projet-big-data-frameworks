@@ -182,6 +182,5 @@ de connexion au cluster ne sont jamais écrits dans le dépôt.
 | 4 | HBase : modèle, chargement, accès | `results/phase4/` | [04_hbase.md](docs/04_hbase.md) |
 | 5 | architecture, limites, analyse, chaîne complète (`run_all.txt`, `run_summary_run_all.json`) | `results/phase5/` | [05_architecture.md](docs/05_architecture.md), [06_analyse.md](docs/06_analyse.md) |
 
-État d'avancement et décisions validées : [docs/ETAT_AVANCEMENT.md](docs/ETAT_AVANCEMENT.md).
 Conformité au sujet, exigence par exigence : [docs/CONFORMITE.md](docs/CONFORMITE.md).
 Traces d'exécution sur le cluster de l'université : `results/cluster/`.

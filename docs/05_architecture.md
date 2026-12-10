@@ -236,4 +236,3 @@ changent. »*
 | Modèle HBase, accès, TTL | [04_hbase.md](04_hbase.md) |
 | Indicateurs et interprétation | [06_analyse.md](06_analyse.md) |
 | Relancer tout | [README.md](../README.md) |
-| État du projet | [ETAT_AVANCEMENT.md](ETAT_AVANCEMENT.md) |
