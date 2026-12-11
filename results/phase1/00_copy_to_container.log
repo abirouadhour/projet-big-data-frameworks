@@ -1,6 +1,6 @@
 [1/3] Création des dossiers de travail dans tp-hadoop
-[2/3] Copie du datalake (C:/Users/abiro/Downloads/big-data-main/tp/08-dora-industrialisation/datalake) -> tp-hadoop:/home/hadoop/datalake
-[3/3] Copie du projet (C:/Users/abiro/Downloads/big-data-main/projet08) -> tp-hadoop:/home/hadoop/projet08
+[2/3] Copie du datalake (<dossier-du-cours>/tp/08-dora-industrialisation/datalake) -> tp-hadoop:/home/hadoop/datalake
+[3/3] Copie du projet (<dossier-du-cours>/projet08) -> tp-hadoop:/home/hadoop/projet08
 Copie terminée :
   fichiers datalake : 96
   octets datalake   : 306873395
